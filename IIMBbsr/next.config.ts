@@ -80,8 +80,8 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [
       {
-        source: '/admin/:tab(overview|members|applications|events|news|gallery|inquiries)',
-        destination: '/admin?tab=:tab',
+        source: '/admin.:tab(overview|members|applications|events|news|gallery|inquiries)',
+        destination: '/admin/:tab',
       },
     ];
   },

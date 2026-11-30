@@ -5,7 +5,7 @@ import * as XLSX from 'xlsx';
 import React, { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import {
   Lock,
   LogOut,
@@ -192,8 +192,31 @@ const VALID_TABS: TabType[] = [
   'inquiries',
 ];
 
+function resolveAdminTab(pathname: string, searchParams: URLSearchParams): TabType {
+  if (pathname) {
+    const segments = pathname.split('/').filter(Boolean);
+    const lastSeg = segments[segments.length - 1];
+    if (lastSeg && VALID_TABS.includes(lastSeg as TabType)) {
+      return lastSeg as TabType;
+    }
+    const dotParts = pathname.split('.');
+    if (dotParts.length > 1) {
+      const dotSeg = dotParts[dotParts.length - 1];
+      if (VALID_TABS.includes(dotSeg as TabType)) {
+        return dotSeg as TabType;
+      }
+    }
+  }
+  const qTab = searchParams.get('tab') as TabType | null;
+  if (qTab && VALID_TABS.includes(qTab)) {
+    return qTab;
+  }
+  return 'overview';
+}
+
 function AdminPageContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const [token, setTokenState] = useState<string | null>(null);
   const [adminUser, setAdminUserState] = useState<AdminUser | null>(null);
@@ -252,21 +275,14 @@ function AdminPageContent() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Active Tab
-  const tabParam = searchParams.get('tab') as TabType | null;
-  const initialTab: TabType = tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'overview';
-
-  const [activeTab, setActiveTab] = useState<TabType>(initialTab);
+  const [activeTab, setActiveTab] = useState<TabType>(() => resolveAdminTab(pathname, searchParams));
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Sync state if user navigates via browser history (back/forward) or direct URL change
   useEffect(() => {
-    const currentParam = searchParams.get('tab') as TabType | null;
-    if (currentParam && VALID_TABS.includes(currentParam)) {
-      setActiveTab(currentParam);
-    } else if (!currentParam) {
-      setActiveTab('overview');
-    }
-  }, [searchParams]);
+    const resolved = resolveAdminTab(pathname, searchParams);
+    setActiveTab(resolved);
+  }, [pathname, searchParams]);
 
   const ADMIN_TABS: { id: TabType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -281,7 +297,8 @@ function AdminPageContent() {
   const handleSwitchTab = (tabId: TabType) => {
     setActiveTab(tabId);
     setMobileSidebarOpen(false);
-    router.push(`/admin?tab=${tabId}`, { scroll: false });
+    const targetUrl = tabId === 'overview' ? '/admin' : `/admin/${tabId}`;
+    router.push(targetUrl, { scroll: false });
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1081,10 +1098,11 @@ function AdminPageContent() {
             {ADMIN_TABS.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
+              const tabHref = t.id === 'overview' ? '/admin' : `/admin/${t.id}`;
               return (
                 <Link
                   key={t.id}
-                  href={`/admin?tab=${t.id}`}
+                  href={tabHref}
                   onClick={(e) => {
                     e.preventDefault();
                     handleSwitchTab(t.id as TabType);
