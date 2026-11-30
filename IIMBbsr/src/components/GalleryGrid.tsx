@@ -237,7 +237,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
       {/* Lightbox / Photo Detail Pop-up Modal */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 md:p-8 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 md:p-8 animate-in fade-in duration-200"
           onClick={handleClosePhoto}
           role="dialog"
           aria-modal="true"
@@ -245,26 +245,26 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
         >
           {/* Modal Container */}
           <div
-            className="relative w-full max-w-5xl max-h-[92vh] bg-slate-900 border border-white/15 rounded-2xl overflow-hidden shadow-2xl flex flex-col my-auto animate-in zoom-in-95 duration-200"
+            className="relative w-full max-w-5xl max-h-[92vh] bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-2xl flex flex-col my-auto animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Toolbar */}
-            <div className="p-3.5 sm:p-4 bg-slate-950/80 border-b border-white/10 flex items-center justify-between gap-3 text-xs text-white/90">
+            <div className="p-3.5 sm:p-4 bg-slate-50/90 border-b border-slate-200/70 flex items-center justify-between gap-3 text-xs text-slate-700">
               {/* Category Pill & Counter */}
               <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                 {selectedItem.category && (
-                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
                     {selectedItem.category}
                   </span>
                 )}
                 {currentIndex !== -1 && (
-                  <span className="text-white/60 font-mono text-[11px] hidden sm:inline">
+                  <span className="text-slate-500 font-mono text-[11px] hidden sm:inline">
                     Photo {currentIndex + 1} of {shown.length}
                   </span>
                 )}
                 {selectedItem.eventDate && (
-                  <span className="hidden sm:flex items-center gap-1.5 text-stone-300 text-[11px] border-l border-white/15 pl-3">
-                    <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="hidden sm:flex items-center gap-1.5 text-slate-600 text-[11px] border-l border-slate-200 pl-3">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
                     <span>
                       {new Date(selectedItem.eventDate).toLocaleDateString('en-GB', {
                         day: 'numeric',
@@ -282,7 +282,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                   href={selectedItem.imageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white border border-white/15 transition cursor-pointer"
+                  className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 transition cursor-pointer"
                   title="Open full resolution in new tab"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -291,16 +291,16 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 hover:text-white border border-white/15 transition cursor-pointer relative"
+                  className="p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200/80 transition cursor-pointer relative"
                   title="Copy direct photo link"
                 >
-                  {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+                  {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
                 </button>
 
                 <button
                   type="button"
                   onClick={handleClosePhoto}
-                  className="p-2 rounded-lg bg-rose-600/80 hover:bg-rose-600 text-white border border-white/20 transition cursor-pointer ml-1"
+                  className="p-2 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-500 border border-slate-200/80 transition cursor-pointer ml-1"
                   title="Close (Esc)"
                 >
                   <X className="w-4 h-4" />
@@ -308,27 +308,27 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               </div>
             </div>
 
-            {/* Central Photo Viewport with Prev / Next Navigation Arrows */}
-            <div className="relative w-full flex-1 min-h-[280px] sm:min-h-[420px] max-h-[58vh] bg-black/95 flex items-center justify-center p-2 sm:p-4 overflow-hidden select-none">
+            {/* Central Photo Viewport with Prev / Next Navigation Arrows - FULL COVER, NO BLACK BARS */}
+            <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] max-h-[62vh] min-h-[320px] overflow-hidden select-none flex items-center justify-center bg-stone-100">
               {/* Prev Button */}
               {shown.length > 1 && (
                 <button
                   type="button"
                   onClick={handlePrevPhoto}
-                  className="absolute left-3 sm:left-4 z-20 p-2 sm:p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 backdrop-blur-md transition shadow-lg cursor-pointer hover:scale-105 active:scale-95"
+                  className="absolute left-3 sm:left-4 z-20 p-2 sm:p-2.5 rounded-full bg-white/40 hover:bg-white/70 text-slate-900 border border-white/60 backdrop-blur-md transition shadow-lg cursor-pointer hover:scale-105 active:scale-95"
                   aria-label="Previous photograph"
                   title="Previous (Left Arrow)"
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-5 h-5 text-slate-900" />
                 </button>
               )}
 
-              {/* Main Image */}
+              {/* Main Full-Cover Image - Fills entire container completely */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={selectedItem.imageUrl}
                 alt={selectedItem.title}
-                className="max-h-[56vh] w-auto max-w-full object-contain mx-auto rounded-lg shadow-2xl transition-all duration-300"
+                className="w-full h-full object-cover transition-all duration-300"
               />
 
               {/* Next Button */}
@@ -336,29 +336,29 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                 <button
                   type="button"
                   onClick={handleNextPhoto}
-                  className="absolute right-3 sm:right-4 z-20 p-2 sm:p-2.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/20 backdrop-blur-md transition shadow-lg cursor-pointer hover:scale-105 active:scale-95"
+                  className="absolute right-3 sm:right-4 z-20 p-2 sm:p-2.5 rounded-full bg-white/40 hover:bg-white/70 text-slate-900 border border-white/60 backdrop-blur-md transition shadow-lg cursor-pointer hover:scale-105 active:scale-95"
                   aria-label="Next photograph"
                   title="Next (Right Arrow)"
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-5 h-5 text-slate-900" />
                 </button>
               )}
             </div>
 
             {/* Bottom Metadata & Details Panel */}
-            <div className="p-4 sm:p-5 bg-slate-950/90 border-t border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="p-4 sm:p-5 bg-white border-t border-slate-200/70 flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <h2 className="text-base sm:text-lg font-bold text-white leading-snug">
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                   {selectedItem.title}
                 </h2>
                 {selectedItem.description && (
-                  <p className="mt-1 text-xs sm:text-sm text-stone-300 leading-relaxed whitespace-pre-line line-clamp-3">
+                  <p className="mt-1 text-xs sm:text-sm text-slate-600 leading-relaxed whitespace-pre-line line-clamp-3">
                     {selectedItem.description}
                   </p>
                 )}
                 {selectedItem.eventDate && (
-                  <div className="sm:hidden mt-2 flex items-center gap-1.5 text-xs text-stone-400">
-                    <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                  <div className="sm:hidden mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                    <Calendar className="w-3.5 h-3.5 text-primary" />
                     <span>
                       {new Date(selectedItem.eventDate).toLocaleDateString('en-GB', {
                         day: 'numeric',
@@ -375,7 +375,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                   href={selectedItem.imageUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-semibold shadow-sm transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-container text-white text-xs font-semibold shadow-xs transition"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>Full Resolution</span>
@@ -383,7 +383,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                 <button
                   type="button"
                   onClick={handleClosePhoto}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/20 transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200/80 transition cursor-pointer"
                 >
                   <span>Close</span>
                 </button>

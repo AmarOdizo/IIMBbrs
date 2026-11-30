@@ -3813,13 +3813,13 @@ function AdminPageContent() {
               )}
               {viewDetailModal.type === 'gallery' && (
                 <div className="p-6 space-y-5">
-                  {/* Full Image Preview */}
-                  <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
+                  {/* Full Image Preview - Full Cover */}
+                  <div className="relative aspect-[16/10] sm:aspect-[16/9] w-full rounded-xl overflow-hidden bg-stone-100 border border-slate-200">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={viewDetailModal.data.imageUrl}
                       alt={viewDetailModal.data.title}
-                      className="w-full h-full object-contain"
+                      className="w-full h-full object-cover"
                     />
                     <div className="absolute top-3 left-3">
                       <span className="px-2.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-black/60 text-amber-300 border border-white/20 backdrop-blur-md">
