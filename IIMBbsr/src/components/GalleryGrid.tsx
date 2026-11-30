@@ -225,7 +225,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                   <button
                     type="button"
                     onClick={() => handleOpenPhoto(item)}
-                    className="group relative block w-full aspect-[4/3] overflow-hidden rounded-2xl bg-slate-900 shadow-sm hover:shadow-2xl transition-all duration-300 ring-1 ring-black/5 hover:-translate-y-1 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="group relative block w-full aspect-[4/3] overflow-hidden rounded-2xl bg-stone-100 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200/80 hover:-translate-y-1 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
                   >
                     {/* Background Image */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -236,20 +236,20 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                       className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
                     />
 
-                    {/* Gradient Overlay for High-Contrast Readable Text */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent transition-opacity duration-300 group-hover:from-black/95 group-hover:via-black/50" />
+                    {/* Soft Lower Gradient Overlay - Light & Non-intrusive */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
 
                     {/* Center LightGallery Zoom Icon (Fades in on hover) */}
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                      <div className="w-12 h-12 rounded-full bg-black/45 backdrop-blur-md border border-white/35 flex items-center justify-center text-white shadow-xl opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
-                        <ZoomIn className="w-5 h-5 text-amber-300" />
+                      <div className="w-12 h-12 rounded-full bg-white/85 backdrop-blur-md border border-white/60 flex items-center justify-center text-slate-900 shadow-xl opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+                        <ZoomIn className="w-5 h-5 text-primary" />
                       </div>
                     </div>
 
                     {/* Top Overlay: Category Badge */}
                     <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10">
                       {item.category && (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-black/60 backdrop-blur-md text-amber-300 border border-white/20 shadow-xs">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/85 backdrop-blur-md text-slate-800 border border-white/60 shadow-xs">
                           {item.category}
                         </span>
                       )}
@@ -257,13 +257,13 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
 
                     {/* Bottom Content: Title & Event Date on Top of the Image */}
                     <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 z-10 flex flex-col justify-end">
-                      <h3 className="text-base sm:text-[17px] font-bold text-white leading-snug drop-shadow-sm group-hover:text-amber-300 transition-colors line-clamp-2">
+                      <h3 className="text-base sm:text-[17px] font-bold text-white leading-snug drop-shadow-sm group-hover:text-amber-200 transition-colors line-clamp-2">
                         {item.title}
                       </h3>
 
                       {formattedDate && (
-                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-300 drop-shadow-xs">
-                          <Calendar className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-200 drop-shadow-xs">
+                          <Calendar className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                           <span>{formattedDate}</span>
                         </p>
                       )}
@@ -276,43 +276,43 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
         )}
       </div>
 
-      {/* Signature LightGallery Lightbox Modal */}
+      {/* Signature LightGallery Lightbox Modal - Transparent Frosted Glass & Light Theme */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex flex-col justify-between select-none animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 bg-slate-900/30 backdrop-blur-xl flex flex-col justify-between select-none animate-in fade-in duration-200"
           onClick={handleClosePhoto}
           role="dialog"
           aria-modal="true"
           aria-label={selectedItem.title}
         >
-          {/* 1. LightGallery Top Control Bar */}
+          {/* 1. LightGallery Top Control Bar - Soft Translucent Light Header */}
           <header
-            className="w-full px-4 py-3 bg-black/60 backdrop-blur-md border-b border-white/10 flex items-center justify-between z-30 shrink-0"
+            className="w-full px-4 py-3 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-xs flex items-center justify-between z-30 shrink-0 text-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Left: Counter & Category */}
             <div className="flex items-center gap-2.5">
-              <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-white/10 text-white/90 border border-white/10">
+              <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
                 {currentIndex !== -1 ? `${currentIndex + 1} / ${shown.length}` : '1 / 1'}
               </span>
               {selectedItem.category && (
-                <span className="hidden sm:inline-flex text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                <span className="hidden sm:inline-flex text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                   {selectedItem.category}
                 </span>
               )}
             </div>
 
             {/* Middle: Title preview */}
-            <div className="hidden md:block truncate max-w-md text-xs font-medium text-white/80">
+            <div className="hidden md:block truncate max-w-md text-xs font-semibold text-slate-800">
               {selectedItem.title}
             </div>
 
             {/* Right: Signature LightGallery Controls (Zoom, Fullscreen, Download, Share, Thumbnails, Close) */}
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 text-slate-600">
               <button
                 type="button"
                 onClick={handleZoomIn}
-                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/90 border border-transparent hover:border-slate-200/60 transition cursor-pointer"
                 title="Zoom In (+)"
               >
                 <ZoomIn className="w-4 h-4" />
@@ -321,7 +321,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={handleZoomOut}
-                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/90 border border-transparent hover:border-slate-200/60 transition cursor-pointer"
                 title="Zoom Out (-)"
               >
                 <ZoomOut className="w-4 h-4" />
@@ -330,7 +330,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={toggleFullscreen}
-                className="hidden sm:inline-flex p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/90 border border-transparent hover:border-slate-200/60 transition cursor-pointer"
                 title="Toggle Fullscreen"
               >
                 {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -340,7 +340,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                 href={selectedItem.imageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/90 border border-transparent hover:border-slate-200/60 transition cursor-pointer"
                 title="Open original resolution"
               >
                 <ExternalLink className="w-4 h-4" />
@@ -349,7 +349,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <a
                 href={selectedItem.imageUrl}
                 download
-                className="hidden sm:inline-flex p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="hidden sm:inline-flex p-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/90 border border-transparent hover:border-slate-200/60 transition cursor-pointer"
                 title="Download photo"
               >
                 <Download className="w-4 h-4" />
@@ -358,17 +358,17 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={handleCopyLink}
-                className="p-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-2 rounded-lg hover:text-slate-900 hover:bg-slate-100/90 border border-transparent hover:border-slate-200/60 transition cursor-pointer"
                 title="Share link"
               >
-                {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+                {copiedLink ? <Check className="w-4 h-4 text-emerald-600" /> : <Share2 className="w-4 h-4" />}
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowThumbnails((prev) => !prev)}
                 className={`p-2 rounded-lg transition cursor-pointer ${
-                  showThumbnails ? 'bg-amber-400/20 text-amber-300' : 'text-white/80 hover:text-white hover:bg-white/10'
+                  showThumbnails ? 'bg-primary/10 text-primary border border-primary/20' : 'hover:text-slate-900 hover:bg-slate-100/90 border border-transparent'
                 }`}
                 title="Toggle Thumbnails"
               >
@@ -378,7 +378,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={handleClosePhoto}
-                className="p-2 rounded-lg text-white/80 hover:text-rose-400 hover:bg-rose-500/20 transition cursor-pointer ml-1"
+                className="p-2 rounded-lg hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition cursor-pointer ml-1"
                 title="Close (Esc)"
               >
                 <X className="w-5 h-5" />
@@ -386,11 +386,10 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
             </div>
           </header>
 
-          {/* 2. LightGallery Central Photo Stage */}
+          {/* 2. LightGallery Central Photo Stage - Transparent & Crisp Focus */}
           <div
             className="relative flex-1 w-full flex items-center justify-center overflow-hidden p-2 sm:p-6"
             onClick={(e) => {
-              // Click outside photo closes or resets zoom
               if (e.target === e.currentTarget) handleClosePhoto();
             }}
           >
@@ -399,10 +398,10 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={handlePrevPhoto}
-                className="absolute left-3 sm:left-6 z-30 p-3 sm:p-3.5 rounded-full bg-black/50 hover:bg-black/80 text-white/90 hover:text-white border border-white/20 backdrop-blur-md transition shadow-2xl cursor-pointer hover:scale-110 active:scale-95"
+                className="absolute left-3 sm:left-6 z-30 p-3 sm:p-3.5 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-200/80 backdrop-blur-md transition shadow-xl cursor-pointer hover:scale-110 active:scale-95"
                 title="Previous (Left Arrow)"
               >
-                <ChevronLeft className="w-6 h-6" />
+                <ChevronLeft className="w-6 h-6 text-slate-800" />
               </button>
             )}
 
@@ -416,7 +415,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <img
                 src={selectedItem.imageUrl}
                 alt={selectedItem.title}
-                className="max-h-[64vh] sm:max-h-[70vh] w-auto max-w-[92vw] object-contain rounded-xl shadow-2xl transition-all duration-300 ring-1 ring-white/10"
+                className="max-h-[64vh] sm:max-h-[70vh] w-auto max-w-[92vw] object-contain rounded-2xl shadow-2xl transition-all duration-300 ring-1 ring-black/10"
               />
             </div>
 
@@ -425,34 +424,34 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={handleNextPhoto}
-                className="absolute right-3 sm:right-6 z-30 p-3 sm:p-3.5 rounded-full bg-black/50 hover:bg-black/80 text-white/90 hover:text-white border border-white/20 backdrop-blur-md transition shadow-2xl cursor-pointer hover:scale-110 active:scale-95"
+                className="absolute right-3 sm:right-6 z-30 p-3 sm:p-3.5 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-200/80 backdrop-blur-md transition shadow-xl cursor-pointer hover:scale-110 active:scale-95"
                 title="Next (Right Arrow)"
               >
-                <ChevronRight className="w-6 h-6" />
+                <ChevronRight className="w-6 h-6 text-slate-800" />
               </button>
             )}
           </div>
 
-          {/* 3. LightGallery Bottom Caption & Filmstrip Area */}
+          {/* 3. LightGallery Bottom Caption & Filmstrip Area - Soft Frosted Light Container */}
           <footer
-            className="w-full bg-black/80 backdrop-blur-md border-t border-white/10 z-30 shrink-0"
+            className="w-full bg-white/90 backdrop-blur-md border-t border-slate-200/80 shadow-xl z-30 shrink-0 text-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Caption Info */}
-            <div className="px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5">
+            <div className="px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200/50">
               <div className="min-w-0">
-                <h2 className="text-sm sm:text-base font-bold text-white leading-snug truncate">
+                <h2 className="text-sm sm:text-base font-bold text-slate-900 leading-snug truncate">
                   {selectedItem.title}
                 </h2>
                 {selectedItem.description && (
-                  <p className="text-xs text-stone-300 mt-0.5 line-clamp-1">
+                  <p className="text-xs text-slate-600 mt-0.5 line-clamp-1">
                     {selectedItem.description}
                   </p>
                 )}
               </div>
 
               {selectedItem.eventDate && (
-                <div className="flex items-center gap-1.5 text-xs text-amber-300 shrink-0">
+                <div className="flex items-center gap-1.5 text-xs text-primary font-semibold shrink-0">
                   <Calendar className="w-3.5 h-3.5" />
                   <span>
                     {new Date(selectedItem.eventDate).toLocaleDateString('en-GB', {
@@ -469,7 +468,7 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
             {showThumbnails && shown.length > 1 && (
               <div
                 ref={thumbnailStripRef}
-                className="p-2 sm:p-3 flex items-center gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-white/20 justify-start sm:justify-center"
+                className="p-2 sm:p-3 flex items-center gap-2 overflow-x-auto scrollbar-thin scrollbar-thumb-slate-300 justify-start sm:justify-center bg-slate-50/50"
               >
                 {shown.map((thumb) => {
                   const isActive = thumb._id === selectedItem._id;
@@ -487,8 +486,8 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                       }}
                       className={`relative shrink-0 w-14 sm:w-16 h-10 sm:h-12 rounded-lg overflow-hidden transition-all duration-200 cursor-pointer ${
                         isActive
-                          ? 'ring-2 ring-amber-400 scale-105 opacity-100 shadow-md'
-                          : 'opacity-40 hover:opacity-80 hover:scale-100'
+                          ? 'ring-2 ring-primary scale-105 opacity-100 shadow-md'
+                          : 'opacity-60 hover:opacity-100 hover:scale-100 ring-1 ring-slate-300'
                       }`}
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}

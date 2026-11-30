@@ -2517,7 +2517,7 @@ function AdminPageContent() {
                           <div
                             key={g._id}
                             onClick={() => setViewDetailModal({ type: 'gallery', data: g })}
-                            className="group relative aspect-[16/11] sm:aspect-[16/10] min-h-[260px] sm:min-h-[290px] rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-slate-200/80 bg-slate-900 cursor-pointer hover:-translate-y-1"
+                            className="group relative aspect-[16/11] sm:aspect-[16/10] min-h-[260px] sm:min-h-[290px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200/80 bg-stone-100 cursor-pointer hover:-translate-y-1"
                           >
                             {/* Background Cover Image */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2528,35 +2528,34 @@ function AdminPageContent() {
                               className="absolute inset-0 w-full h-full object-cover group-hover:scale-108 transition-transform duration-500 ease-out"
                             />
 
-                            {/* Dual Gradient Overlay for Maximum Readability */}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent transition-opacity group-hover:from-black/95 group-hover:via-black/55" />
-                            <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-300" />
+                            {/* Soft Gradient Overlay */}
+                            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
 
                             {/* Center LightGallery Zoom Icon (Fades in on hover) */}
                             <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                              <div className="w-12 h-12 rounded-full bg-black/45 backdrop-blur-md border border-white/35 flex items-center justify-center text-white shadow-xl opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
-                                <ZoomIn className="w-5 h-5 text-amber-300" />
+                              <div className="w-12 h-12 rounded-full bg-white/85 backdrop-blur-md border border-white/60 flex items-center justify-center text-primary shadow-xl opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
+                                <ZoomIn className="w-5 h-5 text-primary" />
                               </div>
                             </div>
 
                             {/* Top Bar: Category Pill & Quick View Icon */}
                             <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10">
-                              <span className="px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-black/65 text-amber-300 border border-white/20 backdrop-blur-md shadow-xs">
+                              <span className="px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-white/85 backdrop-blur-md text-slate-800 border border-white/60 shadow-xs">
                                 {g.category}
                               </span>
 
-                              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-all duration-200 group-hover:scale-105">
-                                <Eye className="w-4 h-4 text-amber-400" />
+                              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/85 backdrop-blur-md text-slate-800 border border-white/60 opacity-0 group-hover:opacity-100 transition-all duration-200 group-hover:scale-105 shadow-xs">
+                                <Eye className="w-4 h-4 text-primary" />
                               </span>
                             </div>
 
                             {/* Bottom Content: Title, Description & Action Buttons Overlay */}
                             <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 z-10 flex flex-col justify-end">
-                              <h4 className="font-bold text-sm sm:text-base text-white line-clamp-2 drop-shadow-sm group-hover:text-amber-300 transition-colors leading-snug">
+                              <h4 className="font-bold text-sm sm:text-base text-white line-clamp-2 drop-shadow-sm group-hover:text-amber-200 transition-colors leading-snug">
                                 {g.title}
                               </h4>
                               {g.description && (
-                                <p className="text-xs text-stone-300 line-clamp-2 mt-1 drop-shadow-xs leading-relaxed">
+                                <p className="text-xs text-stone-200 line-clamp-2 mt-1 drop-shadow-xs leading-relaxed">
                                   {g.description}
                                 </p>
                               )}
@@ -2569,9 +2568,9 @@ function AdminPageContent() {
                                     e.stopPropagation();
                                     handleOpenGalleryModal(g);
                                   }}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white text-xs font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/85 hover:bg-white text-slate-800 text-xs font-semibold backdrop-blur-md border border-white/60 transition cursor-pointer shadow-xs"
                                 >
-                                  <Edit2 className="w-3.5 h-3.5 text-amber-300" />
+                                  <Edit2 className="w-3.5 h-3.5 text-primary" />
                                   <span>Edit</span>
                                 </button>
                                 <button
@@ -2580,7 +2579,7 @@ function AdminPageContent() {
                                     e.stopPropagation();
                                     handleDeleteGallery(g._id);
                                   }}
-                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600/85 hover:bg-rose-600 text-white text-xs font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer shadow-xs"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                   <span>Delete</span>
