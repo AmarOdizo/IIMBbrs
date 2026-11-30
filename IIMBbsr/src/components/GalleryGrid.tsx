@@ -18,7 +18,6 @@ import {
   LayoutGrid,
   Download,
   ArrowLeft,
-  Eye,
 } from 'lucide-react';
 
 export interface GalleryItemData {
@@ -231,57 +230,48 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                   <button
                     type="button"
                     onClick={() => handleOpenPhoto(item)}
-                    className="group relative block w-full aspect-[16/11] sm:aspect-[16/10] overflow-hidden rounded-2xl bg-stone-100 shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200/90 hover:-translate-y-1 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="group relative block w-full aspect-[4/3] overflow-hidden rounded-2xl bg-stone-100 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-200/80 hover:-translate-y-1 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
                   >
-                    {/* Background Image - Edge-to-Edge Full Image */}
+                    {/* Background Image */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={item.imageUrl}
                       alt={item.title}
                       loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-106"
+                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-108"
                     />
 
-                    {/* Light Frosted Hover Overlay with Zoom Icon */}
-                    <div className="absolute inset-0 bg-slate-900/15 backdrop-blur-[1px] opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-                      <div className="w-12 h-12 rounded-full bg-white/90 backdrop-blur-md border border-white/80 flex items-center justify-center text-primary shadow-xl scale-75 group-hover:scale-100 transition-all duration-300">
+                    {/* Soft Lower Gradient Overlay - Light & Non-intrusive */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
+
+                    {/* Center LightGallery Zoom Icon (Fades in on hover) */}
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                      <div className="w-12 h-12 rounded-full bg-white/85 backdrop-blur-md border border-white/60 flex items-center justify-center text-slate-900 shadow-xl opacity-0 scale-75 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300">
                         <ZoomIn className="w-5 h-5 text-primary" />
                       </div>
                     </div>
 
-                    {/* Top Bar: Category Badge */}
-                    <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10 pointer-events-none">
+                    {/* Top Overlay: Category Badge */}
+                    <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10">
                       {item.category && (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/90 backdrop-blur-md text-slate-800 border border-white/60 shadow-xs">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-white/85 backdrop-blur-md text-slate-800 border border-white/60 shadow-xs">
                           {item.category}
                         </span>
                       )}
-                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-white/90 backdrop-blur-md text-slate-700 opacity-0 group-hover:opacity-100 transition-all duration-200 shadow-xs">
-                        <Eye className="w-4 h-4 text-primary" />
-                      </span>
                     </div>
 
-                    {/* Floating Frosted Glass Bottom Card - Light Theme & Clean Layout */}
-                    <div className="absolute inset-x-3.5 bottom-3.5 p-3.5 rounded-xl bg-white/90 hover:bg-white backdrop-blur-md border border-white/70 shadow-md transition-all duration-200 z-10">
-                      <h3 className="text-sm sm:text-[15px] font-bold text-slate-900 leading-snug group-hover:text-primary transition-colors line-clamp-1">
+                    {/* Bottom Content: Title & Event Date on Top of the Image */}
+                    <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 z-10 flex flex-col justify-end">
+                      <h3 className="text-base sm:text-[17px] font-bold text-white leading-snug drop-shadow-sm group-hover:text-amber-200 transition-colors line-clamp-2">
                         {item.title}
                       </h3>
 
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        {formattedDate ? (
-                          <p className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                            <Calendar className="w-3.5 h-3.5 text-primary shrink-0" />
-                            <span>{formattedDate}</span>
-                          </p>
-                        ) : (
-                          <span className="text-xs text-slate-400">Archival Photo</span>
-                        )}
-
-                        <span className="text-[11px] font-semibold text-primary inline-flex items-center gap-1">
-                          <span>View</span>
-                          <ZoomIn className="w-3 h-3" />
-                        </span>
-                      </div>
+                      {formattedDate && (
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-stone-200 drop-shadow-xs">
+                          <Calendar className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                          <span>{formattedDate}</span>
+                        </p>
+                      )}
                     </div>
                   </button>
                 </li>
