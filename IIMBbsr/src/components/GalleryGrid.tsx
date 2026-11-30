@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import PageHeader, { EmptyState } from '@/components/PageHeader';
 import {
   Calendar,
@@ -16,6 +17,7 @@ import {
   Minimize2,
   LayoutGrid,
   Download,
+  ArrowLeft,
 } from 'lucide-react';
 
 export interface GalleryItemData {
@@ -32,6 +34,7 @@ interface GalleryGridProps {
 }
 
 export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
+  const router = useRouter();
   const [items, setItems] = useState<GalleryItemData[]>([]);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('All');
@@ -78,10 +81,12 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
       document.exitFullscreen().catch(() => {});
       setIsFullscreen(false);
     }
-    if (typeof window !== 'undefined') {
+    if (initialSelectedId) {
+      router.push('/gallery');
+    } else if (typeof window !== 'undefined') {
       window.history.pushState({ galleryModal: false }, '', '/gallery');
     }
-  }, []);
+  }, [initialSelectedId, router]);
 
   const handlePrevPhoto = useCallback(
     (e?: React.MouseEvent) => {
@@ -290,9 +295,19 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
             className="w-full px-4 py-3 bg-white/85 backdrop-blur-md border-b border-slate-200/80 shadow-xs flex items-center justify-between z-30 shrink-0 text-slate-800"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Left: Counter & Category */}
-            <div className="flex items-center gap-2.5">
-              <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">
+            {/* Left: Back to Gallery button, Counter & Category */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={handleClosePhoto}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold border border-slate-200/80 transition shadow-xs cursor-pointer shrink-0"
+                title="Return to Gallery"
+              >
+                <ArrowLeft className="w-4 h-4 text-slate-700" />
+                <span>Back to Gallery</span>
+              </button>
+
+              <span className="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200 hidden xs:inline">
                 {currentIndex !== -1 ? `${currentIndex + 1} / ${shown.length}` : '1 / 1'}
               </span>
               {selectedItem.category && (
@@ -378,10 +393,11 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
               <button
                 type="button"
                 onClick={handleClosePhoto}
-                className="p-2 rounded-lg hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition cursor-pointer ml-1"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 text-slate-700 text-xs font-semibold transition cursor-pointer ml-1"
                 title="Close (Esc)"
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
+                <span className="hidden sm:inline">Close</span>
               </button>
             </div>
           </header>
@@ -450,18 +466,28 @@ export default function GalleryGrid({ initialSelectedId }: GalleryGridProps) {
                 )}
               </div>
 
-              {selectedItem.eventDate && (
-                <div className="flex items-center gap-1.5 text-xs text-primary font-semibold shrink-0">
-                  <Calendar className="w-3.5 h-3.5" />
-                  <span>
-                    {new Date(selectedItem.eventDate).toLocaleDateString('en-GB', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+                {selectedItem.eventDate && (
+                  <div className="flex items-center gap-1.5 text-xs text-primary font-semibold">
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>
+                      {new Date(selectedItem.eventDate).toLocaleDateString('en-GB', {
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric',
+                      })}
+                    </span>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={handleClosePhoto}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold border border-slate-200/80 transition shadow-xs cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 text-slate-700" />
+                  <span>Return to Gallery</span>
+                </button>
+              </div>
             </div>
 
             {/* LightGallery Signature Thumbnail Filmstrip */}
