@@ -2499,8 +2499,8 @@ function AdminPageContent() {
                       </div>
                     </div>
 
-                    {/* Cards Grid - Modern Overlay Layout with Text Over Image */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                    {/* Cards Grid - Larger Modern Overlay Layout with Text Over Image */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                       {galleryList
                         .filter((g) => {
                           const matchesSearch =
@@ -2516,7 +2516,7 @@ function AdminPageContent() {
                           <div
                             key={g._id}
                             onClick={() => setViewDetailModal({ type: 'gallery', data: g })}
-                            className="group relative aspect-[4/3] rounded-2xl overflow-hidden shadow-xs hover:shadow-xl transition-all duration-300 border border-slate-200/80 bg-slate-900 cursor-pointer hover:-translate-y-0.5"
+                            className="group relative aspect-[16/11] sm:aspect-[16/10] min-h-[260px] sm:min-h-[290px] rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 border border-slate-200/80 bg-slate-900 cursor-pointer hover:-translate-y-1"
                           >
                             {/* Background Cover Image */}
                             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2532,38 +2532,38 @@ function AdminPageContent() {
                             <div className="absolute inset-0 bg-black/10 group-hover:bg-transparent transition-colors duration-300" />
 
                             {/* Top Bar: Category Pill & Quick View Icon */}
-                            <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
-                              <span className="px-2.5 py-1 rounded-full text-[10px] font-bold tracking-wide uppercase bg-black/60 text-amber-300 border border-white/20 backdrop-blur-md shadow-xs">
+                            <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-10">
+                              <span className="px-3 py-1 rounded-full text-[11px] font-bold tracking-wide uppercase bg-black/65 text-amber-300 border border-white/20 backdrop-blur-md shadow-xs">
                                 {g.category}
                               </span>
 
-                              <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/50 backdrop-blur-md text-white/90 border border-white/20 opacity-0 group-hover:opacity-100 transition-all duration-200">
-                                <Eye className="w-3.5 h-3.5 text-amber-400" />
+                              <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-black/55 backdrop-blur-md text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-all duration-200 group-hover:scale-105">
+                                <Eye className="w-4 h-4 text-amber-400" />
                               </span>
                             </div>
 
                             {/* Bottom Content: Title, Description & Action Buttons Overlay */}
-                            <div className="absolute inset-x-0 bottom-0 p-3.5 sm:p-4 z-10 flex flex-col justify-end">
-                              <h4 className="font-bold text-xs sm:text-sm text-white line-clamp-1 drop-shadow-sm group-hover:text-amber-300 transition-colors">
+                            <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 z-10 flex flex-col justify-end">
+                              <h4 className="font-bold text-sm sm:text-base text-white line-clamp-2 drop-shadow-sm group-hover:text-amber-300 transition-colors leading-snug">
                                 {g.title}
                               </h4>
                               {g.description && (
-                                <p className="text-[11px] text-stone-300 line-clamp-1 mt-0.5 drop-shadow-xs">
+                                <p className="text-xs text-stone-300 line-clamp-2 mt-1 drop-shadow-xs leading-relaxed">
                                   {g.description}
                                 </p>
                               )}
 
                               {/* Action Buttons: Edit & Delete */}
-                              <div className="pt-2 mt-2 border-t border-white/20 flex items-center justify-between gap-2">
+                              <div className="pt-2.5 mt-2.5 border-t border-white/20 flex items-center justify-between gap-3">
                                 <button
                                   type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleOpenGalleryModal(g);
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/35 text-white text-[11px] font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/35 text-white text-xs font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer"
                                 >
-                                  <Edit2 className="w-3 h-3 text-amber-300" />
+                                  <Edit2 className="w-3.5 h-3.5 text-amber-300" />
                                   <span>Edit</span>
                                 </button>
                                 <button
@@ -2572,9 +2572,9 @@ function AdminPageContent() {
                                     e.stopPropagation();
                                     handleDeleteGallery(g._id);
                                   }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600/75 hover:bg-rose-600 text-white text-[11px] font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 text-white text-xs font-semibold backdrop-blur-md border border-white/25 transition cursor-pointer"
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="w-3.5 h-3.5" />
                                   <span>Delete</span>
                                 </button>
                               </div>
