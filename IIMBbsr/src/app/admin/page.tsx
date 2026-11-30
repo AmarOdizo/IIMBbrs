@@ -34,6 +34,13 @@ import {
   Menu,
   Paperclip,
   Eye,
+  Filter,
+  RefreshCw,
+  Download,
+  ChevronRight,
+  Clock,
+  Sparkles,
+  ArrowUpRight,
 } from 'lucide-react';
 import ImageUpload from '@/components/ImageUpload';
 
@@ -298,8 +305,17 @@ function AdminPageContent() {
     { id: 'inquiries', label: 'Inquiries', icon: Mail },
   ];
 
+  const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [cadreFilter, setCadreFilter] = useState('all');
+
   const handleSwitchTab = (tabId: TabType) => {
     setActiveTab(tabId);
+    setSearchQuery('');
+    setCategoryFilter('all');
+    setStatusFilter('all');
+    setCadreFilter('all');
     setMobileSidebarOpen(false);
     const targetUrl = tabId === 'overview' ? '/admin' : `/admin/${tabId}`;
     router.push(targetUrl, { scroll: false });
@@ -319,9 +335,6 @@ function AdminPageContent() {
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
   const [galleryList, setGalleryList] = useState<GalleryItem[]>([]);
   const [inquiriesList, setInquiriesList] = useState<ContactInquiryItem[]>([]);
-
-  // Search
-  const [searchQuery, setSearchQuery] = useState('');
 
   // Detail View Pop-up Modal State
   type DetailViewModalData =
@@ -524,6 +537,16 @@ function AdminPageContent() {
       setLoadingData(true);
       setSearchQuery('');
       try {
+        // Fetch stats if not already loaded to power dynamic badge indicators
+        if (!stats) {
+          fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${token}` } })
+            .then((r) => r.json())
+            .then((j) => {
+              if (j.success && j.data?.stats) setStats(j.data.stats);
+            })
+            .catch(() => {});
+        }
+
         if (activeTab === 'overview') {
           const [statsRes, auditRes] = await Promise.all([
             fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${token}` } }),
@@ -1100,6 +1123,7 @@ function AdminPageContent() {
       )}
 
       {/* Sidebar: Fixed on Desktop, Drawer on Mobile */}
+      {/* Sidebar: Fixed on Desktop, Drawer on Mobile */}
       <aside
         id="admin-tabs-bar"
         className={`fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 border-r border-slate-800 text-white flex flex-col justify-between transition-transform duration-300 ease-in-out md:translate-x-0 ${
@@ -1109,18 +1133,23 @@ function AdminPageContent() {
         <div className="flex flex-col flex-1 min-h-0">
           {/* Sidebar Header / Brand */}
           <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-            <Link href="/" target="_blank" className="flex flex-col min-w-0 group" title="Open Public Website">
-              <span className="font-bold text-sm text-white tracking-tight truncate leading-tight group-hover:text-primary transition-colors">
-                IIM Bhubaneswar
-              </span>
-              <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider">
-                Admin Console
-              </span>
+            <Link href="/" target="_blank" className="flex items-center gap-3 min-w-0 group" title="Open Public Website">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center font-black text-slate-950 text-base shadow-md shrink-0">
+                IIM
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="font-bold text-sm text-white tracking-tight truncate leading-tight group-hover:text-primary transition-colors">
+                  IIM Bhubaneswar
+                </span>
+                <span className="text-[10px] text-amber-400 font-semibold uppercase tracking-wider">
+                  Secretariat Console
+                </span>
+              </div>
             </Link>
             {/* Mobile close button */}
             <button
               onClick={() => setMobileSidebarOpen(false)}
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 md:hidden cursor-pointer"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 md:hidden cursor-pointer"
               aria-label="Close Sidebar"
             >
               <X className="w-5 h-5" />
@@ -1128,7 +1157,7 @@ function AdminPageContent() {
           </div>
 
           {/* Navigation Links */}
-          <nav className="p-3 space-y-1 overflow-y-auto flex-1">
+          <nav className="p-3 space-y-1.5 overflow-y-auto flex-1">
             <div className="px-3 py-1.5 text-[10px] font-bold tracking-wider uppercase text-slate-500">
               Management Modules
             </div>
@@ -1136,6 +1165,29 @@ function AdminPageContent() {
               const Icon = t.icon;
               const active = activeTab === t.id;
               const tabHref = t.id === 'overview' ? '/admin' : `/admin/${t.id}`;
+
+              // Dynamic count badges
+              let badgeCount: number | null = null;
+              let isAlertBadge = false;
+
+              if (t.id === 'members') {
+                badgeCount = stats?.totalMembers ?? (membersList.length > 0 ? membersList.length : null);
+              } else if (t.id === 'applications') {
+                const count = stats?.pendingApplications ?? applicationsList.length;
+                badgeCount = count > 0 ? count : null;
+                isAlertBadge = true;
+              } else if (t.id === 'events') {
+                badgeCount = eventsList.length > 0 ? eventsList.length : null;
+              } else if (t.id === 'news') {
+                badgeCount = stats?.totalCirculars ?? (newsList.length > 0 ? newsList.length : null);
+              } else if (t.id === 'gallery') {
+                badgeCount = galleryList.length > 0 ? galleryList.length : null;
+              } else if (t.id === 'inquiries') {
+                const unreadCount = inquiriesList.filter((i) => i.status === 'New').length;
+                badgeCount = unreadCount > 0 ? unreadCount : inquiriesList.length > 0 ? inquiriesList.length : null;
+                isAlertBadge = unreadCount > 0;
+              }
+
               return (
                 <Link
                   key={t.id}
@@ -1144,14 +1196,29 @@ function AdminPageContent() {
                     e.preventDefault();
                     handleSwitchTab(t.id as TabType);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer select-none text-left ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer select-none ${
                     active
-                      ? 'bg-primary text-white shadow-md'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800/70'
+                      ? 'bg-primary text-white shadow-md shadow-primary/25'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/80'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
-                  <span className="truncate">{t.label}</span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
+                    <span className="truncate">{t.label}</span>
+                  </div>
+                  {badgeCount !== null && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        active
+                          ? 'bg-white/20 text-white'
+                          : isAlertBadge
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -1159,23 +1226,34 @@ function AdminPageContent() {
         </div>
 
         {/* Sidebar Footer */}
-        <div className="p-3 border-t border-slate-800 bg-slate-950/60 space-y-2">
+        <div className="p-3 border-t border-slate-800 bg-slate-950/70 space-y-2">
           <Link
             href="/"
             target="_blank"
-            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition"
+            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-white hover:bg-slate-800/60 transition group"
           >
             <span className="flex items-center gap-2">
-              <ExternalLink className="w-3.5 h-3.5" />
+              <ExternalLink className="w-3.5 h-3.5 text-slate-500 group-hover:text-primary transition-colors" />
               <span>Public Website</span>
             </span>
-            <span className="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-400">↗</span>
+            <span className="text-[10px] bg-slate-800 px-1.5 py-0.5 rounded text-slate-400 group-hover:text-white">
+              ↗
+            </span>
           </Link>
 
-          <div className="px-3 py-2 rounded-xl bg-slate-800/40 border border-slate-700/50 flex items-center justify-between">
-            <div className="flex flex-col min-w-0 pr-2">
-              <span className="text-xs font-semibold text-white truncate">{adminUser?.name || 'Administrator'}</span>
-              <span className="text-[10px] text-amber-400 truncate">{adminUser?.role || 'Super Admin'}</span>
+          <div className="px-3 py-2.5 rounded-xl bg-slate-800/50 border border-slate-700/60 flex items-center justify-between">
+            <div className="flex items-center gap-2.5 min-w-0 pr-2">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-primary to-blue-400 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
+                {(adminUser?.name || 'A').charAt(0).toUpperCase()}
+              </div>
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-semibold text-white truncate leading-tight">
+                  {adminUser?.name || 'Administrator'}
+                </span>
+                <span className="text-[10px] text-amber-400 font-medium truncate leading-tight">
+                  {adminUser?.role || 'Executive Admin'}
+                </span>
+              </div>
             </div>
             <button
               onClick={handleLogout}
@@ -1190,297 +1268,59 @@ function AdminPageContent() {
 
       {/* Main Content Area */}
       <div className="flex-1 md:pl-64 flex flex-col min-w-0 min-h-screen">
-        {/* Sticky Top Field Bar: Permanently fixed right under Chrome search bar at top-0 */}
-        <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-slate-200 shadow-sm px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 min-h-[4rem]">
-          {/* TAB 1: OVERVIEW */}
-          {activeTab === 'overview' && (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="truncate">
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                    Executive Operations &amp; Analytics
-                  </h3>
-                  <p className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
-                    Real-time council metrics, membership records, and activity status
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>Live Secretariat Status</span>
-                </span>
-                <Link
-                  href="/"
-                  target="_blank"
-                  className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition"
-                >
-                  <span>Public Portal</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-                <button
-                  id="admin-logout-btn"
-                  onClick={handleLogout}
-                  className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
+        {/* Unified Top Sticky Header */}
+        <header className="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-md border-b border-slate-200/90 shadow-xs px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              onClick={() => setMobileSidebarOpen(true)}
+              className="p-2 -ml-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0 transition"
+              aria-label="Open Sidebar Navigation"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-2 text-xs truncate">
+              <span className="text-slate-400 font-medium hidden sm:inline">Admin Console</span>
+              <span className="text-slate-300 hidden sm:inline">/</span>
+              <span className="font-bold text-slate-900 text-sm sm:text-base capitalize">
+                {ADMIN_TABS.find((t) => t.id === activeTab)?.label || 'Overview'}
+              </span>
             </div>
-          )}
+            <div className="hidden lg:flex items-center gap-1.5 ml-2 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200/60 text-emerald-700 text-[11px] font-semibold">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span>Live Secretariat</span>
+            </div>
+          </div>
 
-          {/* TAB 2: MEMBERS */}
-          {activeTab === 'members' && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 w-full sm:max-w-md">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="relative w-full">
-                  <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search member by name, roll no, or organization..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-100 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
-                  />
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setShowImportModal(true)}
-                  className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                  title="Upload Excel or CSV roster"
-                >
-                  <FileSpreadsheet className="w-4 h-4" />
-                  <span className="hidden sm:inline">Import Excel / CSV</span>
-                  <span className="sm:hidden">Import</span>
-                </button>
-                <button
-                  onClick={() => handleOpenMemberModal()}
-                  className="px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Enroll Member</span>
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
-            </div>
-          )}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <Link
+              href="/"
+              target="_blank"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition"
+              title="Open Live Public Website"
+            >
+              <span>Public Portal</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
 
-          {/* TAB 3: APPLICATIONS */}
-          {activeTab === 'applications' && (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="truncate">
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                    Membership Scrutiny Queue
-                  </h3>
-                  <p className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
-                    Applications submitted via /membership portal awaiting Executive review
-                  </p>
-                </div>
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200/70 text-xs">
+              <div className="w-5 h-5 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center text-[10px]">
+                {(adminUser?.name || 'A').charAt(0).toUpperCase()}
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="px-3 py-1.5 bg-amber-50 text-amber-700 font-semibold text-xs rounded-xl border border-amber-200">
-                  {applicationsList.length} Pending
-                </span>
-                <button
-                  onClick={handleLogout}
-                  className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
+              <span className="font-semibold text-slate-800 max-w-[120px] truncate">
+                {adminUser?.name || 'Admin'}
+              </span>
             </div>
-          )}
 
-          {/* TAB 4: EVENTS */}
-          {activeTab === 'events' && (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="truncate">
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                    Flagship Events &amp; Symposia
-                  </h3>
-                  <p className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
-                    Upcoming conferences, workshops, and lectures
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => handleOpenEventModal()}
-                  className="px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Publish Event</span>
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 6: NEWS */}
-          {activeTab === 'news' && (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="truncate">
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                    Official Gazette &amp; Circulars
-                  </h3>
-                  <p className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
-                    Notices, calls for papers, and awards notifications
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => handleOpenNewsModal()}
-                  className="px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Publish Circular</span>
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 7: GALLERY */}
-          {activeTab === 'gallery' && (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="truncate">
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                    Archival Photo Gallery
-                  </h3>
-                  <p className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
-                    Photos of conferences, ceremonies and field excursions
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => handleOpenGalleryModal()}
-                  className="px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Upload Photograph</span>
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* TAB 8: INQUIRIES */}
-          {activeTab === 'inquiries' && (
-            <div className="flex items-center justify-between gap-3 w-full">
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  onClick={() => setMobileSidebarOpen(true)}
-                  className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 md:hidden cursor-pointer shrink-0"
-                  aria-label="Open Sidebar"
-                >
-                  <Menu className="w-5 h-5" />
-                </button>
-                <div className="truncate">
-                  <h3 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-                    Official Inquiries &amp; Dispatches
-                  </h3>
-                  <p className="text-xs text-slate-500 hidden sm:block leading-tight truncate">
-                    Messages sent via website /contact portal
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="px-3 py-1.5 bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200">
-                  {inquiriesList.length} Messages
-                </span>
-                <button
-                  onClick={handleLogout}
-                  className="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
-                  title="Sign Out of Admin Console"
-                >
-                  <LogOut className="w-3.5 h-3.5 shrink-0" />
-                  <span className="hidden sm:inline">Sign Out</span>
-                </button>
-              </div>
-            </div>
-          )}
+            <button
+              id="admin-logout-btn"
+              onClick={handleLogout}
+              className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+              title="Sign Out of Admin Console"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
         </header>
 
         {/* Page Content Body */}
@@ -1504,705 +1344,1423 @@ function AdminPageContent() {
           )}
 
           <main className="flex-1 w-full flex flex-col gap-6">
-
-        {/* Loading Spinner */}
-        {loadingData ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-            <p className="text-sm font-medium">Loading {activeTab} data...</p>
-          </div>
-        ) : (
-          <>
-            {/* ================= TAB 1: OVERVIEW ================= */}
-            {activeTab === 'overview' && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">Executive Operations &amp; Analytics</h3>
-                    <p className="text-xs text-slate-500">Real-time council metrics, membership records, and activity status</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
-                      <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                      <span>Live Secretariat Status</span>
-                    </span>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <span className="text-xs text-slate-500 font-medium">Total Members</span>
-                    <span className="text-2xl font-bold text-slate-900 mt-1">{stats?.totalMembers || 0}</span>
-                    <span className="text-[11px] text-emerald-600 font-medium mt-0.5">Active Directory</span>
-                  </div>
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <span className="text-xs text-slate-500 font-medium">Life Members</span>
-                    <span className="text-2xl font-bold text-primary mt-1">{stats?.cadreComposition?.lifeMembers || 0}</span>
-                    <span className="text-[11px] text-slate-400 mt-0.5">Permanent Fellows</span>
-                  </div>
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <span className="text-xs text-slate-500 font-medium">Pending Apps</span>
-                    <span className="text-2xl font-bold text-amber-600 mt-1">{stats?.pendingApplications || 0}</span>
-                    <span className="text-[11px] text-amber-500 mt-0.5">Scrutiny Queue</span>
-                  </div>
-                  
-                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col">
-                    <span className="text-xs text-slate-500 font-medium">Gazette Circulars</span>
-                    <span className="text-2xl font-bold text-slate-900 mt-1">{stats?.totalCirculars || 0}</span>
-                    <span className="text-[11px] text-slate-400 mt-0.5">Published Notices</span>
-                  </div>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-slate-900 text-sm">Security Audit Trail</h3>
-                      <p className="text-xs text-slate-500">Live activity logs of changes across 15 collections</p>
-                    </div>
-                    <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
-                      {auditLogs.length} Records
-                    </span>
-                  </div>
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                        <tr>
-                          <th className="px-4 py-3 font-semibold">Timestamp</th>
-                          <th className="px-4 py-3 font-semibold">Admin</th>
-                          <th className="px-4 py-3 font-semibold">Action</th>
-                          <th className="px-4 py-3 font-semibold">Target Entity</th>
-                          <th className="px-4 py-3 font-semibold">Details</th>
-                          <th className="px-4 py-3 font-semibold">IP Address</th>
-                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {auditLogs.map((log) => (
-                          <tr
-                            key={log._id}
-                            onClick={() => setViewDetailModal({ type: 'audit', data: log })}
-                            className="hover:bg-blue-50/60 transition cursor-pointer group"
-                            title="Click row to view full audit record details"
-                          >
-                            <td className="px-4 py-3 whitespace-nowrap text-slate-400">
-                              {new Date(log.createdAt).toLocaleString()}
-                            </td>
-                            <td className="px-4 py-3 font-semibold text-slate-800">{log.adminName}</td>
-                            <td className="px-4 py-3">
-                              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-mono text-[10px] rounded">
-                                {log.action}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 font-medium text-slate-700">{log.targetEntity}</td>
-                            <td className="px-4 py-3 text-slate-600 line-clamp-2">{log.details}</td>
-                            <td className="px-4 py-3 font-mono text-slate-400">{log.ipAddress || '127.0.0.1'}</td>
-                            <td className="px-4 py-3 text-right">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setViewDetailModal({ type: 'audit', data: log });
-                                }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 group-hover:bg-primary group-hover:text-white text-slate-700 text-xs font-semibold transition"
-                                title="View Record Details"
-                              >
-                                <Eye className="w-3.5 h-3.5" />
-                                <span>View</span>
-                              </button>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
+            {/* Loading Spinner */}
+            {loadingData ? (
+              <div className="py-24 flex flex-col items-center justify-center text-slate-400 gap-3">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                <p className="text-sm font-medium">Loading {activeTab} data...</p>
               </div>
-            )}
+            ) : (
+              <>
+                {/* ================= TAB 1: OVERVIEW ================= */}
+                {activeTab === 'overview' && (
+                  <div className="space-y-6">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                            <BarChart3 className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Executive Operations &amp; Analytics
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Real-time council metrics, membership records, and activity status
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <button
+                          onClick={() => handleOpenMemberModal()}
+                          className="px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-xs cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Enroll Member</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenEventModal()}
+                          className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Calendar className="w-4 h-4" />
+                          <span>Publish Event</span>
+                        </button>
+                        <button
+                          onClick={() => handleOpenNewsModal()}
+                          className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Newspaper className="w-4 h-4" />
+                          <span>Publish Notice</span>
+                        </button>
+                      </div>
+                    </div>
 
-            {/* ================= TAB 2: MEMBERS ================= */}
-            {activeTab === 'members' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div className="relative w-full sm:max-w-md">
-                    <Search className="w-4 h-4 absolute left-3.5 top-3 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder="Search member by name, roll no, or organization..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
-                    />
-                  </div>
-                  <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => setShowImportModal(true)}
-                      className="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-                      title="Upload Excel or CSV roster"
-                    >
-                      <FileSpreadsheet className="w-4 h-4" />
-                      <span>Import Excel / CSV</span>
-                    </button>
-                    <button
-                      onClick={() => handleOpenMemberModal()}
-                      className="px-4 py-2.5 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Enroll Member</span>
-                    </button>
-                  </div>
-                </div>
+                    {/* KPI 4-Card Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between group hover:border-primary/40 transition">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-500 font-medium">Total Members</span>
+                          <div className="p-2 rounded-xl bg-blue-50 text-primary">
+                            <Users className="w-4 h-4" />
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <span className="text-2xl font-black text-slate-900 tracking-tight">
+                            {stats?.totalMembers || membersList.length || 0}
+                          </span>
+                          <div className="flex items-center gap-1 text-[11px] text-emerald-600 font-semibold mt-0.5">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>Active Directory</span>
+                          </div>
+                        </div>
+                      </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                        <tr>
-                          <th className="px-4 py-3 font-semibold">Roll No</th>
-                          <th className="px-4 py-3 font-semibold">Full Name</th>
-                          <th className="px-4 py-3 font-semibold">Category</th>
-                          <th className="px-4 py-3 font-semibold">Organization</th>
-                          <th className="px-4 py-3 font-semibold">City</th>
-                          <th className="px-4 py-3 font-semibold">Status</th>
-                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {membersList
-                          .filter(
-                            (m) =>
-                              m.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                              m.memberCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                              m.organization.toLowerCase().includes(searchQuery.toLowerCase())
-                          )
-                          .map((m) => (
-                            <tr
-                              key={m._id}
-                              onClick={() => setViewDetailModal({ type: 'member', data: m })}
-                              className="hover:bg-blue-50/60 transition cursor-pointer group"
-                              title="Click row to view member dossier details"
-                            >
-                              <td className="px-4 py-3 font-mono font-semibold text-slate-800">{m.memberCode}</td>
-                              <td className="px-4 py-3 font-bold text-slate-900">{m.name}</td>
-                              <td className="px-4 py-3">
-                                <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-medium rounded-full text-[10px]">
-                                  {m.category}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3 text-slate-700">{m.organization}</td>
-                              <td className="px-4 py-3 text-slate-500">{m.city}</td>
-                              <td className="px-4 py-3">
-                                <span
-                                  className={`px-2 py-0.5 font-semibold text-[10px] rounded-full ${m.status === 'Active'
-                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                    : 'bg-slate-100 text-slate-500'
-                                    }`}
-                                >
-                                  {m.status}
-                                </span>
-                              </td>
-                              <td className="px-4 py-3 text-right">
-                                <div className="inline-flex items-center gap-1.5">
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between group hover:border-primary/40 transition">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-500 font-medium">Life Fellows</span>
+                          <div className="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+                            <ShieldCheck className="w-4 h-4" />
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <span className="text-2xl font-black text-indigo-600 tracking-tight">
+                            {stats?.cadreComposition?.lifeMembers || 0}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">
+                            Permanent Voting Cadre
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between group hover:border-amber-400/50 transition">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-500 font-medium">Pending Apps</span>
+                          <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                            <FileCheck className="w-4 h-4" />
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <span className="text-2xl font-black text-amber-600 tracking-tight">
+                            {stats?.pendingApplications || applicationsList.length || 0}
+                          </span>
+                          <span className="text-[11px] text-amber-500 font-medium block mt-0.5">
+                            Scrutiny Queue
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col justify-between group hover:border-slate-400/50 transition">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-slate-500 font-medium">Gazette Circulars</span>
+                          <div className="p-2 rounded-xl bg-slate-100 text-slate-700">
+                            <Newspaper className="w-4 h-4" />
+                          </div>
+                        </div>
+                        <div className="mt-3">
+                          <span className="text-2xl font-black text-slate-900 tracking-tight">
+                            {stats?.totalCirculars || newsList.length || 0}
+                          </span>
+                          <span className="text-[11px] text-slate-400 font-medium block mt-0.5">
+                            Published Notices
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Quick Module Jump Cards */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <button
+                        onClick={() => handleSwitchTab('applications')}
+                        className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-primary hover:shadow-sm text-left transition flex items-center justify-between group cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600 group-hover:bg-primary group-hover:text-white transition">
+                            <FileCheck className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-xs text-slate-900 group-hover:text-primary transition">
+                              Scrutiny Queue
+                            </h4>
+                            <p className="text-[11px] text-slate-500">Review pending admissions</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition" />
+                      </button>
+
+                      <button
+                        onClick={() => handleSwitchTab('inquiries')}
+                        className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-primary hover:shadow-sm text-left transition flex items-center justify-between group cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 rounded-xl bg-sky-50 text-sky-600 group-hover:bg-primary group-hover:text-white transition">
+                            <Mail className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-xs text-slate-900 group-hover:text-primary transition">
+                              Portal Dispatches
+                            </h4>
+                            <p className="text-[11px] text-slate-500">Contact form messages</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition" />
+                      </button>
+
+                      <button
+                        onClick={() => handleSwitchTab('gallery')}
+                        className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs hover:border-primary hover:shadow-sm text-left transition flex items-center justify-between group cursor-pointer"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600 group-hover:bg-primary group-hover:text-white transition">
+                            <ImageIcon className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <h4 className="font-bold text-xs text-slate-900 group-hover:text-primary transition">
+                              Archival Gallery
+                            </h4>
+                            <p className="text-[11px] text-slate-500">Ceremony &amp; event photos</p>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-primary group-hover:translate-x-0.5 transition" />
+                      </button>
+                    </div>
+
+                    {/* Security Audit Trail Table */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-sm">Security Audit Trail</h3>
+                          <p className="text-xs text-slate-500">
+                            Live activity logs of administrative changes across 15 collections
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-600 rounded-lg">
+                            {auditLogs.length} Records
+                          </span>
+                        </div>
+                      </div>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-slate-600">
+                          <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                            <tr>
+                              <th className="px-4 py-3 font-semibold">Timestamp</th>
+                              <th className="px-4 py-3 font-semibold">Admin</th>
+                              <th className="px-4 py-3 font-semibold">Action</th>
+                              <th className="px-4 py-3 font-semibold">Target Entity</th>
+                              <th className="px-4 py-3 font-semibold">Details</th>
+                              <th className="px-4 py-3 font-semibold">IP Address</th>
+                              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {auditLogs.map((log) => (
+                              <tr
+                                key={log._id}
+                                onClick={() => setViewDetailModal({ type: 'audit', data: log })}
+                                className="hover:bg-blue-50/60 transition cursor-pointer group"
+                                title="Click row to view full audit record details"
+                              >
+                                <td className="px-4 py-3 whitespace-nowrap text-slate-400">
+                                  {new Date(log.createdAt).toLocaleString()}
+                                </td>
+                                <td className="px-4 py-3 font-semibold text-slate-800">{log.adminName}</td>
+                                <td className="px-4 py-3">
+                                  <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-mono text-[10px] rounded font-medium">
+                                    {log.action}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 font-medium text-slate-700">{log.targetEntity}</td>
+                                <td className="px-4 py-3 text-slate-600 line-clamp-2 max-w-xs">{log.details}</td>
+                                <td className="px-4 py-3 font-mono text-slate-400">{log.ipAddress || '127.0.0.1'}</td>
+                                <td className="px-4 py-3 text-right">
                                   <button
                                     type="button"
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setViewDetailModal({ type: 'member', data: m });
+                                      setViewDetailModal({ type: 'audit', data: log });
                                     }}
-                                    className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
-                                    title="View Member Details"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 group-hover:bg-primary group-hover:text-white text-slate-700 text-xs font-semibold transition"
+                                    title="View Record Details"
                                   >
                                     <Eye className="w-3.5 h-3.5" />
+                                    <span>View</span>
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleOpenMemberModal(m);
-                                    }}
-                                    className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
-                                    title="Edit Member"
-                                  >
-                                    <Edit2 className="w-3.5 h-3.5" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      handleDeleteMember(m._id, m.name);
-                                    }}
-                                    className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                                    title="Delete Member"
-                                  >
-                                    <Trash2 className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </td>
-                            </tr>
-                          ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ================= TAB 4: MEMBERSHIP APPLICATIONS ================= */}
-            {activeTab === 'applications' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">Membership Scrutiny Queue</h3>
-                    <p className="text-xs text-slate-500">
-                      Applications submitted via /membership application portal awaiting Executive review
-                    </p>
-                  </div>
-                  <span className="px-3.5 py-1.5 bg-amber-50 text-amber-700 font-semibold text-xs rounded-xl border border-amber-200 shrink-0 self-start sm:self-auto">
-                    {applicationsList.length} Pending
-                  </span>
-                </div>
-
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                        <tr>
-                          <th className="px-4 py-3 font-semibold">Docket No</th>
-                          <th className="px-4 py-3 font-semibold">Applicant Name</th>
-                          <th className="px-4 py-3 font-semibold">Contact</th>
-                          <th className="px-4 py-3 font-semibold">Organization &amp; Post</th>
-                          <th className="px-4 py-3 font-semibold">Cadre Sought</th>
-                          <th className="px-4 py-3 font-semibold">Attached File</th>
-                          <th className="px-4 py-3 font-semibold">Status</th>
-                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {applicationsList.map((app) => (
-                          <tr
-                            key={app._id}
-                            onClick={() => setViewDetailModal({ type: 'application', data: app })}
-                            className="hover:bg-blue-50/60 transition cursor-pointer group"
-                            title="Click row to view full application dossier"
-                          >
-                            <td className="px-4 py-3 font-mono font-bold text-slate-800">{app.docketNo}</td>
-                            <td className="px-4 py-3 font-bold text-slate-900">{app.fullName}</td>
-                            <td className="px-4 py-3 text-slate-500">
-                              <div>{app.email}</div>
-                              <div className="text-[10px] text-slate-400">{app.phone}</div>
-                            </td>
-                            <td className="px-4 py-3">
-                              <div className="font-medium text-slate-800">{app.organization}</div>
-                              <div className="text-[10px] text-slate-400">{app.designation}</div>
-                            </td>
-                            <td className="px-4 py-3">
-                              <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded text-[10px]">
-                                {app.cadreSought}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3">
-                              {app.documentsUrl ? (
-                                <a
-                                  href={app.documentsUrl}
-                                  download={app.documentFileName || `${app.docketNo}-credentials`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
-                                  title={`Download/View ${app.documentFileName || 'File'} (Stored directly in MongoDB)`}
-                                >
-                                  <Paperclip className="w-3.5 h-3.5" />
-                                  <span className="truncate max-w-[110px]">{app.documentFileName || 'View File'}</span>
-                                </a>
-                              ) : (
-                                <span className="text-slate-400 text-xs italic">No File</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${app.verificationStatus === 'Approved'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : app.verificationStatus === 'Ready for Seal'
-                                    ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
-                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
-                                  }`}
-                              >
-                                {app.verificationStatus}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setViewDetailModal({ type: 'application', data: app });
-                                  }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary text-xs font-semibold transition"
-                                  title="View Application Dossier"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View</span>
-                                </button>
-                                <select
-                                  value={app.verificationStatus}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => handleUpdateAppStatus(app._id, e.target.value)}
-                                  className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                >
-                                  <option value="Docs Pending">Docs Pending</option>
-                                  <option value="HOD Endorsed">HOD Endorsed</option>
-                                  <option value="Ready for Seal">Ready for Seal</option>
-                                  <option value="Approved">Approved</option>
-                                  <option value="Rejected">Rejected</option>
-                                </select>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* ================= TAB: EVENTS ================= */}
-            {activeTab === 'events' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">Flagship Events &amp; Symposia</h3>
-                    <p className="text-xs text-slate-500">Upcoming conferences, workshops, and lectures</p>
-                  </div>
-                  <button
-                    onClick={() => handleOpenEventModal()}
-                    className="px-4 py-2.5 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Publish Event</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {eventsList.map((e) => (
-                    <div
-                      key={e._id}
-                      className="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col justify-between gap-4"
-                    >
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary">
-                            {e.eventType}
-                          </span>
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${e.status === 'Upcoming'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : 'bg-slate-100 text-slate-600'
-                              }`}
-                          >
-                            {e.status}
-                          </span>
-                        </div>
-                        <h4 className="font-bold text-sm text-slate-900 leading-snug">{e.title}</h4>
-                        <div className="text-xs text-slate-500 space-y-1">
-                          <div className="flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                            <span>{new Date(e.eventDate).toLocaleDateString()} • {e.time}</span>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-slate-400" />
-                            <span className="truncate">{e.venue}</span>
-                          </div>
-                        </div>
-                        <p className="text-xs text-slate-600 line-clamp-2">{e.description}</p>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
+                    </div>
+                  </div>
+                )}
 
-                      <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+                {/* ================= TAB 2: MEMBERS ================= */}
+                {activeTab === 'members' && (
+                  <div className="space-y-5">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                            <Users className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Institutional Directory Roster
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Comprehensive register of Life Fellows, Corporate Members, and Student Cadre
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
                         <button
-                          onClick={() => handleOpenEventModal(e)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-primary hover:bg-slate-100 transition flex items-center gap-1"
+                          type="button"
+                          onClick={() => setShowImportModal(true)}
+                          className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                          title="Upload Excel or CSV roster"
                         >
-                          <Edit2 className="w-3.5 h-3.5" />
-                          <span>Edit</span>
+                          <FileSpreadsheet className="w-4 h-4" />
+                          <span>Import Excel / CSV</span>
                         </button>
                         <button
-                          onClick={() => handleDeleteEvent(e._id, e.title)}
-                          className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition flex items-center gap-1"
+                          onClick={() => handleOpenMemberModal()}
+                          className="px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete</span>
+                          <Plus className="w-4 h-4" />
+                          <span>Enroll Member</span>
                         </button>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* ================= TAB: NEWS ================= */}
-            {activeTab === 'news' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">Official Gazette &amp; Circulars</h3>
-                    <p className="text-xs text-slate-500">Notices, calls for papers, and awards notifications</p>
-                  </div>
-                  <button
-                    onClick={() => handleOpenNewsModal()}
-                    className="px-4 py-2.5 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Publish Circular</span>
-                  </button>
-                </div>
+                    {/* Summary KPI Strip */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Total Enrolled</span>
+                        <div className="text-xl font-bold text-slate-900 mt-0.5">{membersList.length}</div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Life Members</span>
+                        <div className="text-xl font-bold text-primary mt-0.5">
+                          {membersList.filter((m) => m.category?.toLowerCase().includes('life')).length}
+                        </div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Active Status</span>
+                        <div className="text-xl font-bold text-emerald-600 mt-0.5">
+                          {membersList.filter((m) => m.status === 'Active').length}
+                        </div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Matching Filter</span>
+                        <div className="text-xl font-bold text-slate-700 mt-0.5">
+                          {
+                            membersList.filter((m) => {
+                              const matchesSearch =
+                                !searchQuery ||
+                                m.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                m.memberCode?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                m.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                m.city?.toLowerCase().includes(searchQuery.toLowerCase());
+                              const matchesCategory =
+                                categoryFilter === 'all' || m.category?.toLowerCase() === categoryFilter.toLowerCase();
+                              const matchesStatus =
+                                statusFilter === 'all' || m.status?.toLowerCase() === statusFilter.toLowerCase();
+                              return matchesSearch && matchesCategory && matchesStatus;
+                            }).length
+                          }
+                        </div>
+                      </div>
+                    </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                        <tr>
-                          <th className="px-4 py-3 font-semibold">Circular No</th>
-                          <th className="px-4 py-3 font-semibold">Title</th>
-                          <th className="px-4 py-3 font-semibold">Category</th>
-                          <th className="px-4 py-3 font-semibold">Summary</th>
-                          <th className="px-4 py-3 font-semibold">Status</th>
-                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {newsList.map((n) => (
-                          <tr
-                            key={n._id}
-                            onClick={() => setViewDetailModal({ type: 'news', data: n })}
-                            className="hover:bg-blue-50/60 transition cursor-pointer group"
-                            title="Click row to view circular details"
+                    {/* Filter & Search Bar */}
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                      <div className="relative w-full md:max-w-md">
+                        <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search member by name, roll no, or organization..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
+                        {/* Cadre / Category Filter */}
+                        <select
+                          value={categoryFilter}
+                          onChange={(e) => setCategoryFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Categories</option>
+                          <option value="life member">Life Member</option>
+                          <option value="corporate member">Corporate Member</option>
+                          <option value="student member">Student Member</option>
+                          <option value="associate member">Associate Member</option>
+                          <option value="honorary fellow">Honorary Fellow</option>
+                        </select>
+
+                        {/* Status Filter */}
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Status</option>
+                          <option value="active">Active</option>
+                          <option value="inactive">Inactive</option>
+                        </select>
+
+                        {(searchQuery || categoryFilter !== 'all' || statusFilter !== 'all') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setCategoryFilter('all');
+                              setStatusFilter('all');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs text-rose-600 hover:bg-rose-50 font-semibold transition"
                           >
-                            <td className="px-4 py-3 font-mono font-bold text-slate-800">{n.circularNo || 'N/A'}</td>
-                            <td className="px-4 py-3 font-bold text-slate-900 max-w-xs">{n.title}</td>
-                            <td className="px-4 py-3">
-                              <span className="px-2 py-0.5 bg-slate-100 text-slate-700 font-medium rounded-full text-[10px]">
-                                {n.category}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-slate-500 line-clamp-2 max-w-sm">{n.summary}</td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${n.isPublished !== false
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-slate-100 text-slate-500'
-                                  }`}
-                              >
-                                {n.isPublished !== false ? 'Published' : 'Draft'}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center gap-1.5">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setViewDetailModal({ type: 'news', data: n });
-                                  }}
-                                  className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
-                                  title="View Circular Details"
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-slate-600">
+                          <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                            <tr>
+                              <th className="px-4 py-3 font-semibold">Roll No</th>
+                              <th className="px-4 py-3 font-semibold">Full Name</th>
+                              <th className="px-4 py-3 font-semibold">Category</th>
+                              <th className="px-4 py-3 font-semibold">Organization</th>
+                              <th className="px-4 py-3 font-semibold">City</th>
+                              <th className="px-4 py-3 font-semibold">Status</th>
+                              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {membersList
+                              .filter((m) => {
+                                const matchesSearch =
+                                  !searchQuery ||
+                                  m.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  m.memberCode?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  m.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  m.city?.toLowerCase().includes(searchQuery.toLowerCase());
+                                const matchesCategory =
+                                  categoryFilter === 'all' ||
+                                  m.category?.toLowerCase() === categoryFilter.toLowerCase();
+                                const matchesStatus =
+                                  statusFilter === 'all' || m.status?.toLowerCase() === statusFilter.toLowerCase();
+                                return matchesSearch && matchesCategory && matchesStatus;
+                              })
+                              .map((m) => (
+                                <tr
+                                  key={m._id}
+                                  onClick={() => setViewDetailModal({ type: 'member', data: m })}
+                                  className="hover:bg-blue-50/60 transition cursor-pointer group"
+                                  title="Click row to view member dossier details"
                                 >
-                                  <Eye className="w-3.5 h-3.5" />
-                                </button>
+                                  <td className="px-4 py-3 font-mono font-semibold text-slate-800">
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60">
+                                      {m.memberCode}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="font-bold text-slate-900">{m.name}</div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-medium rounded-full text-[10px] border border-blue-100">
+                                      {m.category}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-slate-700">{m.organization}</td>
+                                  <td className="px-4 py-3 text-slate-500">{m.city}</td>
+                                  <td className="px-4 py-3">
+                                    <span
+                                      className={`px-2 py-0.5 font-semibold text-[10px] rounded-full ${
+                                        m.status === 'Active'
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : 'bg-slate-100 text-slate-500'
+                                      }`}
+                                    >
+                                      {m.status}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setViewDetailModal({ type: 'member', data: m });
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
+                                        title="View Member Details"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleOpenMemberModal(m);
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
+                                        title="Edit Member"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDeleteMember(m._id, m.name);
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                                        title="Delete Member"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ================= TAB 3: APPLICATIONS ================= */}
+                {activeTab === 'applications' && (
+                  <div className="space-y-5">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-amber-50 text-amber-600">
+                            <FileCheck className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Membership Scrutiny Queue
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Applications submitted via /membership portal awaiting Executive review and seal
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-3 py-1.5 bg-amber-50 text-amber-700 font-semibold text-xs rounded-xl border border-amber-200 shrink-0 self-start sm:self-auto">
+                        {applicationsList.length} Pending In Queue
+                      </span>
+                    </div>
+
+                    {/* Summary KPI Strip */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Total Dossiers</span>
+                        <div className="text-xl font-bold text-slate-900 mt-0.5">{applicationsList.length}</div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Pending Review</span>
+                        <div className="text-xl font-bold text-amber-600 mt-0.5">
+                          {
+                            applicationsList.filter(
+                              (a) => a.verificationStatus !== 'Approved' && a.verificationStatus !== 'Rejected'
+                            ).length
+                          }
+                        </div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Approved / Sealed</span>
+                        <div className="text-xl font-bold text-emerald-600 mt-0.5">
+                          {applicationsList.filter((a) => a.verificationStatus === 'Approved').length}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Filter & Search Bar */}
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                      <div className="relative w-full md:max-w-md">
+                        <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search applicant name, docket no, email, or post..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
+                        <select
+                          value={cadreFilter}
+                          onChange={(e) => setCadreFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Cadres Sought</option>
+                          <option value="life member">Life Member</option>
+                          <option value="corporate member">Corporate Member</option>
+                          <option value="student member">Student Member</option>
+                          <option value="associate member">Associate Member</option>
+                        </select>
+
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Status</option>
+                          <option value="docs pending">Docs Pending</option>
+                          <option value="hod endorsed">HOD Endorsed</option>
+                          <option value="ready for seal">Ready for Seal</option>
+                          <option value="approved">Approved</option>
+                          <option value="rejected">Rejected</option>
+                        </select>
+
+                        {(searchQuery || cadreFilter !== 'all' || statusFilter !== 'all') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setCadreFilter('all');
+                              setStatusFilter('all');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs text-rose-600 hover:bg-rose-50 font-semibold transition"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-slate-600">
+                          <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                            <tr>
+                              <th className="px-4 py-3 font-semibold">Docket No</th>
+                              <th className="px-4 py-3 font-semibold">Applicant Name</th>
+                              <th className="px-4 py-3 font-semibold">Contact</th>
+                              <th className="px-4 py-3 font-semibold">Organization &amp; Post</th>
+                              <th className="px-4 py-3 font-semibold">Cadre Sought</th>
+                              <th className="px-4 py-3 font-semibold">Attached File</th>
+                              <th className="px-4 py-3 font-semibold">Status</th>
+                              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {applicationsList
+                              .filter((app) => {
+                                const matchesSearch =
+                                  !searchQuery ||
+                                  app.fullName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  app.docketNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  app.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  app.organization?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  app.phone?.toLowerCase().includes(searchQuery.toLowerCase());
+                                const matchesCadre =
+                                  cadreFilter === 'all' ||
+                                  app.cadreSought?.toLowerCase() === cadreFilter.toLowerCase();
+                                const matchesStatus =
+                                  statusFilter === 'all' ||
+                                  app.verificationStatus?.toLowerCase() === statusFilter.toLowerCase();
+                                return matchesSearch && matchesCadre && matchesStatus;
+                              })
+                              .map((app) => (
+                                <tr
+                                  key={app._id}
+                                  onClick={() => setViewDetailModal({ type: 'application', data: app })}
+                                  className="hover:bg-blue-50/60 transition cursor-pointer group"
+                                  title="Click row to view full application dossier"
+                                >
+                                  <td className="px-4 py-3 font-mono font-bold text-slate-800">
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60">
+                                      {app.docketNo}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 font-bold text-slate-900">{app.fullName}</td>
+                                  <td className="px-4 py-3 text-slate-500">
+                                    <div>{app.email}</div>
+                                    <div className="text-[10px] text-slate-400">{app.phone}</div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="font-medium text-slate-800">{app.organization}</div>
+                                    <div className="text-[10px] text-slate-400">{app.designation}</div>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded text-[10px] border border-blue-100">
+                                      {app.cadreSought}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    {app.documentsUrl ? (
+                                      <a
+                                        href={app.documentsUrl}
+                                        download={app.documentFileName || `${app.docketNo}-credentials`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
+                                        title={`Download/View ${app.documentFileName || 'File'} (Stored directly in MongoDB)`}
+                                      >
+                                        <Paperclip className="w-3.5 h-3.5" />
+                                        <span className="truncate max-w-[110px]">
+                                          {app.documentFileName || 'View File'}
+                                        </span>
+                                      </a>
+                                    ) : (
+                                      <span className="text-slate-400 text-xs italic">No File</span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                        app.verificationStatus === 'Approved'
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : app.verificationStatus === 'Ready for Seal'
+                                          ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                      }`}
+                                    >
+                                      {app.verificationStatus}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    <div className="inline-flex items-center justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setViewDetailModal({ type: 'application', data: app });
+                                        }}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary text-xs font-semibold transition"
+                                        title="View Application Dossier"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span>View</span>
+                                      </button>
+                                      <select
+                                        value={app.verificationStatus}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => handleUpdateAppStatus(app._id, e.target.value)}
+                                        className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                      >
+                                        <option value="Docs Pending">Docs Pending</option>
+                                        <option value="HOD Endorsed">HOD Endorsed</option>
+                                        <option value="Ready for Seal">Ready for Seal</option>
+                                        <option value="Approved">Approved</option>
+                                        <option value="Rejected">Rejected</option>
+                                      </select>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ================= TAB 4: EVENTS ================= */}
+                {activeTab === 'events' && (
+                  <div className="space-y-5">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Flagship Events &amp; Symposia
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Upcoming national conferences, technical workshops, and endowment lectures
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleOpenEventModal()}
+                        className="px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Publish Event</span>
+                      </button>
+                    </div>
+
+                    {/* Filter & Search Bar */}
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                      <div className="relative w-full md:max-w-md">
+                        <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search event title, venue, or symposium type..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2.5 w-full md:w-auto">
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Status</option>
+                          <option value="upcoming">Upcoming</option>
+                          <option value="ongoing">Ongoing</option>
+                          <option value="completed">Completed</option>
+                          <option value="cancelled">Cancelled</option>
+                        </select>
+
+                        {(searchQuery || statusFilter !== 'all') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setStatusFilter('all');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs text-rose-600 hover:bg-rose-50 font-semibold transition"
+                          >
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Cards Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                      {eventsList
+                        .filter((e) => {
+                          const matchesSearch =
+                            !searchQuery ||
+                            e.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            e.venue?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            e.eventType?.toLowerCase().includes(searchQuery.toLowerCase());
+                          const matchesStatus =
+                            statusFilter === 'all' || e.status?.toLowerCase() === statusFilter.toLowerCase();
+                          return matchesSearch && matchesStatus;
+                        })
+                        .map((e) => (
+                          <div
+                            key={e._id}
+                            className="bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition flex flex-col justify-between overflow-hidden group"
+                          >
+                            {e.bannerImage ? (
+                              <div className="h-44 w-full relative bg-slate-100 overflow-hidden">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={e.bannerImage}
+                                  alt={e.title}
+                                  className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                />
+                                <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between">
+                                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-slate-900/80 text-white backdrop-blur-xs">
+                                    {e.eventType}
+                                  </span>
+                                  <span
+                                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                      e.status === 'Upcoming'
+                                        ? 'bg-emerald-500 text-white'
+                                        : 'bg-slate-700 text-white'
+                                    }`}
+                                  >
+                                    {e.status}
+                                  </span>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="h-28 w-full bg-gradient-to-r from-slate-800 to-slate-900 p-3.5 flex items-center justify-between relative">
+                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white/20 text-white">
+                                  {e.eventType}
+                                </span>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                    e.status === 'Upcoming'
+                                      ? 'bg-emerald-500 text-white'
+                                      : 'bg-slate-600 text-slate-200'
+                                  }`}
+                                >
+                                  {e.status}
+                                </span>
+                              </div>
+                            )}
+
+                            <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                              <div className="space-y-2">
+                                <h4 className="font-bold text-sm text-slate-900 leading-snug group-hover:text-primary transition-colors">
+                                  {e.title}
+                                </h4>
+                                <div className="text-xs text-slate-500 space-y-1.5">
+                                  <div className="flex items-center gap-1.5">
+                                    <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    <span>
+                                      {new Date(e.eventDate).toLocaleDateString()} {e.time ? `• ${e.time}` : ''}
+                                    </span>
+                                  </div>
+                                  <div className="flex items-center gap-1.5">
+                                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                                    <span className="truncate">{e.venue}</span>
+                                  </div>
+                                </div>
+                                <p className="text-xs text-slate-600 line-clamp-2">{e.description}</p>
+                              </div>
+
+                              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                                 <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOpenNewsModal(n);
-                                  }}
-                                  className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
-                                  title="Edit Circular"
+                                  onClick={() => handleOpenEventModal(e)}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-primary hover:bg-slate-100 transition flex items-center gap-1"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
+                                  <span>Edit</span>
                                 </button>
                                 <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleDeleteNews(n._id, n.title);
-                                  }}
-                                  className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
-                                  title="Delete Circular"
+                                  onClick={() => handleDeleteEvent(e._id, e.title)}
+                                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50 transition flex items-center gap-1"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Delete</span>
                                 </button>
                               </div>
-                            </td>
-                          </tr>
+                            </div>
+                          </div>
                         ))}
-                      </tbody>
-                    </table>
+                    </div>
                   </div>
-                </div>
-              </div>
-            )}
+                )}
 
-            {/* ================= TAB 10: GALLERY ================= */}
-            {activeTab === 'gallery' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">Archival Photo Gallery</h3>
-                    <p className="text-xs text-slate-500">Photos of conferences, ceremonies and field excursions</p>
-                  </div>
-                  <button
-                    onClick={() => handleOpenGalleryModal()}
-                    className="px-4 py-2.5 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Upload Photograph</span>
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {galleryList.map((g) => (
-                    <div
-                      key={g._id}
-                      className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between"
-                    >
-                      <div className="h-44 relative bg-slate-100">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={g.imageUrl} alt={g.title} className="w-full h-full object-cover" />
-                        <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white backdrop-blur">
-                          {g.category}
-                        </span>
+                {/* ================= TAB 5: NEWS ================= */}
+                {activeTab === 'news' && (
+                  <div className="space-y-5">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                            <Newspaper className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Official Gazette &amp; Circulars
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Executive notices, calls for papers, elections, and chapter circulars
+                            </p>
+                          </div>
+                        </div>
                       </div>
-                      <div className="p-3 flex flex-col justify-between flex-1 gap-2">
-                        <h4 className="font-bold text-xs text-slate-900 line-clamp-1">{g.title}</h4>
-                        {g.description && <p className="text-[11px] text-slate-500 line-clamp-2">{g.description}</p>}
-                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                      <button
+                        onClick={() => handleOpenNewsModal()}
+                        className="px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Publish Circular</span>
+                      </button>
+                    </div>
+
+                    {/* Filter & Search Bar */}
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                      <div className="relative w-full md:max-w-md">
+                        <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search circular no, title, or summary..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2.5 w-full md:w-auto flex-wrap">
+                        <select
+                          value={categoryFilter}
+                          onChange={(e) => setCategoryFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Categories</option>
+                          <option value="general">General</option>
+                          <option value="election">Election</option>
+                          <option value="awards">Awards</option>
+                          <option value="conference">Conference</option>
+                          <option value="tender">Tender</option>
+                        </select>
+
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Status</option>
+                          <option value="published">Published</option>
+                          <option value="draft">Draft</option>
+                        </select>
+
+                        {(searchQuery || categoryFilter !== 'all' || statusFilter !== 'all') && (
                           <button
-                            onClick={() => handleOpenGalleryModal(g)}
-                            className="text-xs font-semibold text-primary hover:underline"
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setCategoryFilter('all');
+                              setStatusFilter('all');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs text-rose-600 hover:bg-rose-50 font-semibold transition"
                           >
-                            Edit
+                            Reset
                           </button>
-                          <button
-                            onClick={() => handleDeleteGallery(g._id)}
-                            className="text-xs font-semibold text-rose-600 hover:underline"
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-slate-600">
+                          <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                            <tr>
+                              <th className="px-4 py-3 font-semibold">Circular No</th>
+                              <th className="px-4 py-3 font-semibold">Title</th>
+                              <th className="px-4 py-3 font-semibold">Category</th>
+                              <th className="px-4 py-3 font-semibold">Summary</th>
+                              <th className="px-4 py-3 font-semibold">Status</th>
+                              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {newsList
+                              .filter((n) => {
+                                const matchesSearch =
+                                  !searchQuery ||
+                                  n.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  n.circularNo?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  n.summary?.toLowerCase().includes(searchQuery.toLowerCase());
+                                const matchesCategory =
+                                  categoryFilter === 'all' ||
+                                  n.category?.toLowerCase() === categoryFilter.toLowerCase();
+                                const matchesStatus =
+                                  statusFilter === 'all' ||
+                                  (statusFilter === 'published' && n.isPublished !== false) ||
+                                  (statusFilter === 'draft' && n.isPublished === false);
+                                return matchesSearch && matchesCategory && matchesStatus;
+                              })
+                              .map((n) => (
+                                <tr
+                                  key={n._id}
+                                  onClick={() => setViewDetailModal({ type: 'news', data: n })}
+                                  className="hover:bg-blue-50/60 transition cursor-pointer group"
+                                  title="Click row to view circular details"
+                                >
+                                  <td className="px-4 py-3 font-mono font-bold text-slate-800 whitespace-nowrap">
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60">
+                                      {n.circularNo || 'N/A'}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 font-bold text-slate-900 max-w-xs">{n.title}</td>
+                                  <td className="px-4 py-3">
+                                    <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-medium rounded-full text-[10px] border border-blue-100">
+                                      {n.category}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-slate-500 line-clamp-2 max-w-sm">{n.summary}</td>
+                                  <td className="px-4 py-3">
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                        n.isPublished !== false
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : 'bg-slate-100 text-slate-500'
+                                      }`}
+                                    >
+                                      {n.isPublished !== false ? 'Published' : 'Draft'}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    <div className="inline-flex items-center gap-1.5">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setViewDetailModal({ type: 'news', data: n });
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
+                                        title="View Circular Details"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleOpenNewsModal(n);
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
+                                        title="Edit Circular"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleDeleteNews(n._id, n.title);
+                                        }}
+                                        className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
+                                        title="Delete Circular"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ================= TAB 6: GALLERY ================= */}
+                {activeTab === 'gallery' && (
+                  <div className="space-y-5">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                            <ImageIcon className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Archival Photo Gallery
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Visual documentation of conferences, ceremonies, and field excursions
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleOpenGalleryModal()}
+                        className="px-3.5 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-2 shadow-xs cursor-pointer shrink-0 self-start sm:self-auto"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Upload Photograph</span>
+                      </button>
+                    </div>
+
+                    {/* Category Filter Toolbar */}
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
+                        {['all', 'Symposium', 'Annual General Meeting', 'Industry Visit', 'Awards Ceremony'].map(
+                          (cat) => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => setCategoryFilter(cat)}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition shrink-0 cursor-pointer ${
+                                categoryFilter.toLowerCase() === cat.toLowerCase()
+                                  ? 'bg-primary text-white shadow-xs'
+                                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
+                              }`}
+                            >
+                              {cat === 'all' ? 'All Photos' : cat}
+                            </button>
+                          )
+                        )}
+                      </div>
+
+                      <div className="relative w-full sm:w-64">
+                        <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search photos..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-8 pr-3 py-1.5 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Cards Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                      {galleryList
+                        .filter((g) => {
+                          const matchesSearch =
+                            !searchQuery ||
+                            g.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            g.description?.toLowerCase().includes(searchQuery.toLowerCase());
+                          const matchesCategory =
+                            categoryFilter === 'all' ||
+                            g.category?.toLowerCase() === categoryFilter.toLowerCase();
+                          return matchesSearch && matchesCategory;
+                        })
+                        .map((g) => (
+                          <div
+                            key={g._id}
+                            className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden flex flex-col justify-between group hover:shadow-md transition"
                           >
-                            Delete
-                          </button>
+                            <div className="h-44 relative bg-slate-100 overflow-hidden">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={g.imageUrl}
+                                alt={g.title}
+                                className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                              />
+                              <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-black/60 text-white backdrop-blur-xs">
+                                {g.category}
+                              </span>
+                            </div>
+                            <div className="p-3.5 flex flex-col justify-between flex-1 gap-2">
+                              <div>
+                                <h4 className="font-bold text-xs text-slate-900 line-clamp-1 group-hover:text-primary transition-colors">
+                                  {g.title}
+                                </h4>
+                                {g.description && (
+                                  <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5">{g.description}</p>
+                                )}
+                              </div>
+                              <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                                <button
+                                  onClick={() => handleOpenGalleryModal(g)}
+                                  className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  onClick={() => handleDeleteGallery(g._id)}
+                                  className="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* ================= TAB 7: INQUIRIES ================= */}
+                {activeTab === 'inquiries' && (
+                  <div className="space-y-5">
+                    {/* Page Header / Action Bar */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                      <div>
+                        <div className="flex items-center gap-2.5">
+                          <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                            <Mail className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-slate-900 text-base leading-snug">
+                              Official Inquiries &amp; Dispatches
+                            </h3>
+                            <p className="text-xs text-slate-500">
+                              Messages received via website /contact portal for Chapter Secretariat
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-3.5 py-1.5 bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto">
+                        {inquiriesList.length} Messages Logged
+                      </span>
+                    </div>
+
+                    {/* Summary KPI Strip */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Total Inquiries</span>
+                        <div className="text-xl font-bold text-slate-900 mt-0.5">{inquiriesList.length}</div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">New / Unread</span>
+                        <div className="text-xl font-bold text-amber-600 mt-0.5">
+                          {inquiriesList.filter((i) => i.status === 'New').length}
+                        </div>
+                      </div>
+                      <div className="bg-white p-4 rounded-xl border border-slate-200/80 shadow-xs">
+                        <span className="text-xs text-slate-500 font-medium">Resolved</span>
+                        <div className="text-xl font-bold text-emerald-600 mt-0.5">
+                          {inquiriesList.filter((i) => i.status === 'Resolved').length}
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-              </div>
-            )}
 
-            {/* ================= TAB: INQUIRIES ================= */}
-            {activeTab === 'inquiries' && (
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">Official Inquiries &amp; Dispatches</h3>
-                    <p className="text-xs text-slate-500">Messages sent via website /contact portal</p>
-                  </div>
-                  <span className="px-3.5 py-1.5 bg-slate-100 text-slate-700 font-semibold text-xs rounded-xl border border-slate-200 shrink-0 self-start sm:self-auto">
-                    {inquiriesList.length} Messages
-                  </span>
-                </div>
+                    {/* Filter & Search Bar */}
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col md:flex-row items-center justify-between gap-3">
+                      <div className="relative w-full md:max-w-md">
+                        <Search className="w-4 h-4 absolute left-3.5 top-2.5 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="Search by sender name, email, subject, or docket ID..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="w-full pl-9 pr-4 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:bg-white transition"
+                        />
+                      </div>
 
-                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-600">
-                      <thead className="bg-slate-50 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
-                        <tr>
-                          <th className="px-4 py-3 font-semibold">Docket ID</th>
-                          <th className="px-4 py-3 font-semibold">Sender</th>
-                          <th className="px-4 py-3 font-semibold">Subject</th>
-                          <th className="px-4 py-3 font-semibold">Message</th>
-                          <th className="px-4 py-3 font-semibold">Attached File</th>
-                          <th className="px-4 py-3 font-semibold">Status</th>
-                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-100">
-                        {inquiriesList.map((inq) => (
-                          <tr
-                            key={inq._id}
-                            onClick={() => setViewDetailModal({ type: 'inquiry', data: inq })}
-                            className="hover:bg-blue-50/60 transition cursor-pointer group"
-                            title="Click row to view inquiry details"
+                      <div className="flex items-center gap-2.5 w-full md:w-auto">
+                        <select
+                          value={statusFilter}
+                          onChange={(e) => setStatusFilter(e.target.value)}
+                          className="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                        >
+                          <option value="all">All Status</option>
+                          <option value="new">New</option>
+                          <option value="in progress">In Progress</option>
+                          <option value="resolved">Resolved</option>
+                        </select>
+
+                        {(searchQuery || statusFilter !== 'all') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSearchQuery('');
+                              setStatusFilter('all');
+                            }}
+                            className="px-2.5 py-1.5 rounded-lg text-xs text-rose-600 hover:bg-rose-50 font-semibold transition"
                           >
-                            <td className="px-4 py-3 font-mono font-bold text-slate-800">{inq.docketId}</td>
-                            <td className="px-4 py-3">
-                              <div className="font-bold text-slate-900">{inq.fullName}</div>
-                              <div className="text-[10px] text-slate-400">{inq.email} • {inq.phone}</div>
-                            </td>
-                            <td className="px-4 py-3 font-semibold text-slate-800">{inq.subjectRef}</td>
-                            <td className="px-4 py-3 text-slate-600 line-clamp-2 max-w-xs">{inq.messageBody}</td>
-                            <td className="px-4 py-3">
-                              {inq.attachmentUrl ? (
-                                <a
-                                  href={inq.attachmentUrl}
-                                  download={inq.attachmentFileName || `${inq.docketId}-attachment`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
-                                  title={`Download/View ${inq.attachmentFileName || 'File'} (Stored directly in MongoDB)`}
+                            Reset
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Table */}
+                    <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left text-xs text-slate-600">
+                          <thead className="bg-slate-50/90 text-slate-500 border-b border-slate-200 uppercase tracking-wider text-[10px]">
+                            <tr>
+                              <th className="px-4 py-3 font-semibold">Docket ID</th>
+                              <th className="px-4 py-3 font-semibold">Sender</th>
+                              <th className="px-4 py-3 font-semibold">Subject</th>
+                              <th className="px-4 py-3 font-semibold">Message</th>
+                              <th className="px-4 py-3 font-semibold">Attached File</th>
+                              <th className="px-4 py-3 font-semibold">Status</th>
+                              <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {inquiriesList
+                              .filter((inq) => {
+                                const matchesSearch =
+                                  !searchQuery ||
+                                  inq.fullName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  inq.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  inq.subjectRef?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  inq.docketId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                  inq.messageBody?.toLowerCase().includes(searchQuery.toLowerCase());
+                                const matchesStatus =
+                                  statusFilter === 'all' || inq.status?.toLowerCase() === statusFilter.toLowerCase();
+                                return matchesSearch && matchesStatus;
+                              })
+                              .map((inq) => (
+                                <tr
+                                  key={inq._id}
+                                  onClick={() => setViewDetailModal({ type: 'inquiry', data: inq })}
+                                  className="hover:bg-blue-50/60 transition cursor-pointer group"
+                                  title="Click row to view inquiry details"
                                 >
-                                  <Paperclip className="w-3.5 h-3.5" />
-                                  <span className="truncate max-w-[110px]">{inq.attachmentFileName || 'View File'}</span>
-                                </a>
-                              ) : (
-                                <span className="text-slate-400 text-xs italic">No File</span>
-                              )}
-                            </td>
-                            <td className="px-4 py-3">
-                              <span
-                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${inq.status === 'Resolved'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-amber-50 text-amber-700 border border-amber-200'
-                                  }`}
-                              >
-                                {inq.status}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center justify-end gap-2">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setViewDetailModal({ type: 'inquiry', data: inq });
-                                  }}
-                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary text-xs font-semibold transition"
-                                  title="View Inquiry Details"
-                                >
-                                  <Eye className="w-3.5 h-3.5" />
-                                  <span>View</span>
-                                </button>
-                                <select
-                                  value={inq.status}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onChange={(e) => handleUpdateInquiryStatus(inq._id, e.target.value)}
-                                  className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                                >
-                                  <option value="New">New</option>
-                                  <option value="In Progress">In Progress</option>
-                                  <option value="Resolved">Resolved</option>
-                                </select>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                                  <td className="px-4 py-3 font-mono font-bold text-slate-800 whitespace-nowrap">
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 border border-slate-200/60">
+                                      {inq.docketId}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <div className="font-bold text-slate-900">{inq.fullName}</div>
+                                    <div className="text-[10px] text-slate-400">
+                                      {inq.email} • {inq.phone}
+                                    </div>
+                                  </td>
+                                  <td className="px-4 py-3 font-semibold text-slate-800">{inq.subjectRef}</td>
+                                  <td className="px-4 py-3 text-slate-600 line-clamp-2 max-w-xs">{inq.messageBody}</td>
+                                  <td className="px-4 py-3">
+                                    {inq.attachmentUrl ? (
+                                      <a
+                                        href={inq.attachmentUrl}
+                                        download={inq.attachmentFileName || `${inq.docketId}-attachment`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
+                                        title={`Download/View ${inq.attachmentFileName || 'File'} (Stored directly in MongoDB)`}
+                                      >
+                                        <Paperclip className="w-3.5 h-3.5" />
+                                        <span className="truncate max-w-[110px]">
+                                          {inq.attachmentFileName || 'View File'}
+                                        </span>
+                                      </a>
+                                    ) : (
+                                      <span className="text-slate-400 text-xs italic">No File</span>
+                                    )}
+                                  </td>
+                                  <td className="px-4 py-3">
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                        inq.status === 'Resolved'
+                                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                          : inq.status === 'In Progress'
+                                          ? 'bg-blue-50 text-blue-700 border border-blue-200'
+                                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                      }`}
+                                    >
+                                      {inq.status}
+                                    </span>
+                                  </td>
+                                  <td className="px-4 py-3 text-right">
+                                    <div className="inline-flex items-center justify-end gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setViewDetailModal({ type: 'inquiry', data: inq });
+                                        }}
+                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary text-xs font-semibold transition"
+                                        title="View Inquiry Details"
+                                      >
+                                        <Eye className="w-3.5 h-3.5" />
+                                        <span>View</span>
+                                      </button>
+                                      <select
+                                        value={inq.status}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onChange={(e) => handleUpdateInquiryStatus(inq._id, e.target.value)}
+                                        className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                      >
+                                        <option value="New">New</option>
+                                        <option value="In Progress">In Progress</option>
+                                        <option value="Resolved">Resolved</option>
+                                      </select>
+                                    </div>
+                                  </td>
+                                </tr>
+                              ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
+                )}
+              </>
             )}
-          </>
-        )}
-      </main>
+          </main>
         </div>
 
         {/* Institutional Admin Footer */}
