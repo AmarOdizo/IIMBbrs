@@ -103,11 +103,10 @@ export default function MembersDirectory() {
             <button
               key={cat}
               onClick={() => setSelectedCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                selectedCategory === cat
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${selectedCategory === cat
                   ? 'bg-white text-slate-900 shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
-              }`}
+                }`}
             >
               {cat}
             </button>
@@ -130,7 +129,7 @@ export default function MembersDirectory() {
       {loading ? (
         <div className="py-20 flex flex-col items-center justify-center gap-3 text-slate-500">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <p className="text-sm font-medium">Fetching verified members roll from MongoDB...</p>
+          <p className="text-sm font-medium">Fetching verified members roll from </p>
         </div>
       ) : members.length === 0 ? (
         <div className="py-16 text-center bg-white rounded-2xl border border-dashed border-slate-300 p-8 flex flex-col items-center justify-center">

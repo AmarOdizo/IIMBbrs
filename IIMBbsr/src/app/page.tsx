@@ -9,6 +9,7 @@ import { committeeMembers } from '@/data/siteData';
 import { AWARDEES_DATA } from '@/data/awardsData';
 import { chapterActivities } from '@/data/chapterActivities';
 import { photos, type Photo } from '@/data/photos';
+import HeroCarousel from '@/components/HeroCarousel';
 
 export const metadata: Metadata = {
   title: 'The Indian Institute of Metals • Bhubaneswar Chapter',
@@ -57,7 +58,7 @@ function initials(name: string) {
 function Credit({ photo, className = '' }: { photo: Photo; className?: string }) {
   return (
     <span className={className}>
-      {photo.caption}. Photo:{' '}
+      {photo.caption}.
       <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
         {photo.author}
       </a>
@@ -88,78 +89,14 @@ function SectionTitle({ eyebrow, children }: { eyebrow: string; children: React.
 }
 
 export default function HomePage() {
-  const hero = photos.steelPour;
-
   return (
     <>
       <JsonLd data={getOrganizationSchema()} />
       <JsonLd data={getWebSiteSchema()} />
 
       <main className="w-full pt-24 sm:pt-28 bg-[#fbfaf7] min-h-screen text-slate-800">
-        {/* Hero */}
-        <section className="relative isolate overflow-hidden bg-[#15120f] text-white">
-          <div className="absolute inset-0 lg:left-[42%] -z-10">
-            <Image
-              src={hero.src}
-              alt={hero.alt}
-              fill
-              priority
-              sizes="(min-width: 1024px) 58vw, 100vw"
-              className="object-cover object-[50%_62%]"
-            />
-            <div className="absolute inset-0 bg-[#15120f]/70 lg:bg-transparent lg:bg-gradient-to-r lg:from-[#15120f] lg:via-[#15120f]/40 lg:to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[#15120f]/90 to-transparent" />
-          </div>
-
-          <div className="max-w-6xl mx-auto px-5 sm:px-8 py-20 sm:py-28 lg:py-32 min-h-[560px] lg:min-h-[640px] flex flex-col justify-center">
-            <div className="max-w-xl">
-              <p className="flex items-center gap-3 text-[12px] font-semibold uppercase tracking-[0.2em] text-[#f4be55]">
-                <span aria-hidden className="h-px w-10 bg-[#f4be55]/70" />
-                The Indian Institute of Metals
-              </p>
-              <h1 className="mt-5 font-display-lg text-[48px] leading-[1.02] sm:text-[64px] lg:text-[76px] font-semibold tracking-[-0.02em]">
-                Bhubaneswar
-                <br />
-                Chapter
-              </h1>
-              <p className="mt-6 text-[17px] sm:text-[18px] leading-relaxed text-stone-300">
-                Metallurgists, mineral engineers and materials scientists of Bhubaneswar and the surrounding region,
-                meeting at CSIR – Institute of Minerals and Materials Technology for lectures, conferences, quizzes and
-                the annual chapter awards.
-              </p>
-
-              <div className="mt-9 flex flex-wrap items-center gap-3">
-                <Link
-                  href="/membership"
-                  className="inline-flex items-center rounded-md bg-[#c9661f] px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-[#b2571a] transition-colors"
-                >
-                  Apply for membership
-                </Link>
-                <Link
-                  href="/events"
-                  className="inline-flex items-center rounded-md border border-white/30 px-6 py-3.5 text-sm font-semibold text-white hover:border-white/70 hover:bg-white/5 transition-colors"
-                >
-                  Events and meetings
-                </Link>
-              </div>
-            </div>
-
-            <dl className="mt-16 grid max-w-xl grid-cols-2 gap-6 border-t border-white/15 pt-6 text-[13px]">
-              <div>
-                <dt className="text-stone-400">Secretariat</dt>
-                <dd className="mt-1 text-stone-100">CSIR-IMMT, Bhubaneswar</dd>
-              </div>
-              <div>
-                <dt className="text-stone-400">Parent body</dt>
-                <dd className="mt-1 text-stone-100">IIM, Kolkata · founded 1946</dd>
-              </div>
-            </dl>
-          </div>
-
-          <p className="absolute bottom-3 right-4 max-w-[70%] text-right text-[11px] leading-snug text-white/55">
-            <Credit photo={hero} />
-          </p>
-        </section>
+        {/* Dynamic Auto-Adjusted Hero Carousel */}
+        <HeroCarousel />
 
         {/* Office bearers */}
         <section className="border-b border-stone-200 bg-white">
@@ -236,7 +173,7 @@ export default function HomePage() {
         </section>
 
         {/* Region */}
-        <section className="bg-[#efe9df]">
+        <section className="bg-[#efe9df] overflow-hidden">
           <div className="max-w-6xl mx-auto px-5 sm:px-8 py-16 sm:py-24 grid gap-12 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-5">
               <SectionTitle eyebrow="The region">In Odisha&apos;s mineral belt</SectionTitle>

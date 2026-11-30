@@ -156,19 +156,18 @@ export default async function GalleryDetailPage({ params }: GalleryDetailPagePro
                 <Link
                   key={rel._id}
                   href={`/gallery/${rel._id}`}
-                  className="group bg-surface-container-lowest rounded-xl overflow-hidden border border-slate-200/60 shadow-sm hover:shadow-md transition-all flex flex-col"
+                  className="group relative aspect-[4/3] rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all ring-1 ring-black/5"
                 >
-                  <div className="relative aspect-video bg-surface-container overflow-hidden">
-                    <Image
-                      src={rel.imageUrl}
-                      alt={rel.title}
-                      fill
-                      unoptimized
-                      className="object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-                  <div className="p-3 flex flex-col">
-                    <span className="font-title-md text-xs font-semibold text-on-surface line-clamp-1 group-hover:text-primary transition-colors">
+                  <Image
+                    src={rel.imageUrl}
+                    alt={rel.title}
+                    fill
+                    unoptimized
+                    className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
+                  <div className="absolute inset-x-0 bottom-0 p-3 z-10 flex flex-col">
+                    <span className="text-xs font-semibold text-white line-clamp-2 group-hover:text-amber-300 transition-colors drop-shadow-sm">
                       {rel.title}
                     </span>
                   </div>
