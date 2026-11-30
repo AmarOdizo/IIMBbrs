@@ -12,6 +12,8 @@ export interface IMembershipApplication extends Document {
   existingIimId?: string;
   qualification?: string;
   documentsUrl?: string;
+  documentFileName?: string;
+  documentFileType?: string;
   verificationStatus:
     | 'Docs Pending'
     | 'Ready for Seal'
@@ -82,6 +84,14 @@ const MembershipApplicationSchema: Schema<IMembershipApplication> = new Schema(
       default: '',
     },
     documentsUrl: {
+      type: String,
+      default: '',
+    },
+    documentFileName: {
+      type: String,
+      default: '',
+    },
+    documentFileType: {
       type: String,
       default: '',
     },

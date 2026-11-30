@@ -29,11 +29,19 @@ export default function MembershipApplicationForm() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
+  const toBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (error) => reject(error);
+    });
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        setError('Document file size cannot exceed 10MB.');
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Document file size cannot exceed 5MB for direct database storage.');
         return;
       }
       setDocumentFile(file);
@@ -48,26 +56,17 @@ export default function MembershipApplicationForm() {
 
     try {
       let documentsUrl = '';
+      let documentFileName = '';
+      let documentFileType = '';
 
-      // 1. Upload CV / Endorsement to ImageKit if provided
+      // Convert document to Base64 directly for MongoDB storage (No ImageKit)
       if (documentFile) {
-        const uploadData = new FormData();
-        uploadData.append('file', documentFile);
-        uploadData.append('folder', '/iimbbsr/membership-applications');
-
-        const uploadRes = await fetch('/api/upload', {
-          method: 'POST',
-          body: uploadData,
-        });
-
-        const uploadJson = await uploadRes.json();
-        if (!uploadRes.ok || !uploadJson.success) {
-          throw new Error(uploadJson.error || 'Failed to upload supporting credentials document');
-        }
-        documentsUrl = uploadJson.data.url;
+        documentsUrl = await toBase64(documentFile);
+        documentFileName = documentFile.name;
+        documentFileType = documentFile.type;
       }
 
-      // 2. Submit Application to MongoDB
+      // Submit Application directly to MongoDB
       const fullApplicantName = `${formData.titlePrefix} ${formData.fullName.trim()}`.trim();
 
       const response = await fetch('/api/membership-applications', {
@@ -84,6 +83,8 @@ export default function MembershipApplicationForm() {
           existingIimId: formData.existingIimId.trim() || undefined,
           qualification: formData.qualification.trim() || undefined,
           documentsUrl: documentsUrl || undefined,
+          documentFileName: documentFileName || undefined,
+          documentFileType: documentFileType || undefined,
         }),
       });
 
@@ -277,7 +278,7 @@ export default function MembershipApplicationForm() {
         />
       </div>
 
-      {/* Supporting Document via ImageKit */}
+      {/* Supporting Document (Stored directly in MongoDB) */}
       <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-primary shrink-0 shadow-xs">
@@ -300,7 +301,7 @@ export default function MembershipApplicationForm() {
                   </button>
                 </span>
               ) : (
-                'PDF, DOCX or image (Max 10MB)'
+                'PDF, DOCX or image (Max 5MB • Direct Database Storage)'
               )}
             </span>
           </div>

@@ -2,9 +2,10 @@
 
 import * as XLSX from 'xlsx';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useSearchParams, useRouter } from 'next/navigation';
 import {
   Lock,
   LogOut,
@@ -31,6 +32,7 @@ import {
   Building2,
   ShieldCheck,
   Menu,
+  Paperclip,
 } from 'lucide-react';
 import ImageUpload from '@/components/ImageUpload';
 
@@ -87,6 +89,9 @@ interface ApplicationItem {
   organization: string;
   designation: string;
   cadreSought: string;
+  documentsUrl?: string;
+  documentFileName?: string;
+  documentFileType?: string;
   verificationStatus: string;
   remarks?: string;
   createdAt: string;
@@ -168,7 +173,28 @@ interface ContactInquiryItem {
   createdAt: string;
 }
 
-export default function AdminPage() {
+type TabType =
+  | 'overview'
+  | 'members'
+  | 'applications'
+  | 'events'
+  | 'news'
+  | 'gallery'
+  | 'inquiries';
+
+const VALID_TABS: TabType[] = [
+  'overview',
+  'members',
+  'applications',
+  'events',
+  'news',
+  'gallery',
+  'inquiries',
+];
+
+function AdminPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [token, setTokenState] = useState<string | null>(null);
   const [adminUser, setAdminUserState] = useState<AdminUser | null>(null);
   useEffect(() => {
@@ -226,17 +252,21 @@ export default function AdminPage() {
   const [loginError, setLoginError] = useState<string | null>(null);
 
   // Active Tab
-  type TabType =
-    | 'overview'
-    | 'members'
-    | 'applications'
-    | 'events'
-    | 'news'
-    | 'gallery'
-    | 'inquiries';
+  const tabParam = searchParams.get('tab') as TabType | null;
+  const initialTab: TabType = tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'overview';
 
-  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [activeTab, setActiveTab] = useState<TabType>(initialTab);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+
+  // Sync state if user navigates via browser history (back/forward) or direct URL change
+  useEffect(() => {
+    const currentParam = searchParams.get('tab') as TabType | null;
+    if (currentParam && VALID_TABS.includes(currentParam)) {
+      setActiveTab(currentParam);
+    } else if (!currentParam) {
+      setActiveTab('overview');
+    }
+  }, [searchParams]);
 
   const ADMIN_TABS: { id: TabType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'overview', label: 'Overview', icon: BarChart3 },
@@ -251,6 +281,7 @@ export default function AdminPage() {
   const handleSwitchTab = (tabId: TabType) => {
     setActiveTab(tabId);
     setMobileSidebarOpen(false);
+    router.push(`/admin?tab=${tabId}`, { scroll: false });
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -1051,9 +1082,13 @@ export default function AdminPage() {
               const Icon = t.icon;
               const active = activeTab === t.id;
               return (
-                <button
+                <Link
                   key={t.id}
-                  onClick={() => handleSwitchTab(t.id as TabType)}
+                  href={`/admin?tab=${t.id}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleSwitchTab(t.id as TabType);
+                  }}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer select-none text-left ${
                     active
                       ? 'bg-primary text-white shadow-md'
@@ -1062,7 +1097,7 @@ export default function AdminPage() {
                 >
                   <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-white' : 'text-slate-400'}`} />
                   <span className="truncate">{t.label}</span>
-                </button>
+                </Link>
               );
             })}
           </nav>
@@ -1638,6 +1673,7 @@ export default function AdminPage() {
                           <th className="px-4 py-3 font-semibold">Contact</th>
                           <th className="px-4 py-3 font-semibold">Organization &amp; Post</th>
                           <th className="px-4 py-3 font-semibold">Cadre Sought</th>
+                          <th className="px-4 py-3 font-semibold">Attached File</th>
                           <th className="px-4 py-3 font-semibold">Status</th>
                           <th className="px-4 py-3 font-semibold text-right">Update Status</th>
                         </tr>
@@ -1659,6 +1695,23 @@ export default function AdminPage() {
                               <span className="px-2 py-0.5 bg-blue-50 text-blue-700 font-semibold rounded text-[10px]">
                                 {app.cadreSought}
                               </span>
+                            </td>
+                            <td className="px-4 py-3">
+                              {app.documentsUrl ? (
+                                <a
+                                  href={app.documentsUrl}
+                                  download={app.documentFileName || `${app.docketNo}-credentials`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
+                                  title={`Download/View ${app.documentFileName || 'File'} (Stored directly in MongoDB)`}
+                                >
+                                  <Paperclip className="w-3.5 h-3.5" />
+                                  <span className="truncate max-w-[110px]">{app.documentFileName || 'View File'}</span>
+                                </a>
+                              ) : (
+                                <span className="text-slate-400 text-xs italic">No File</span>
+                              )}
                             </td>
                             <td className="px-4 py-3">
                               <span
@@ -2552,5 +2605,24 @@ export default function AdminPage() {
         </div>
       )}
     </div>
+  );
+}
+
+function AdminLoadingSkeleton() {
+  return (
+    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+      <div className="flex flex-col items-center gap-3 text-slate-400">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <p className="text-sm font-medium">Loading Secretariat Portal...</p>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <Suspense fallback={<AdminLoadingSkeleton />}>
+      <AdminPageContent />
+    </Suspense>
   );
 }
