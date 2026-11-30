@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://iimbhubaneswar.in';
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.iimbbsr.in';
   const lastModified = new Date();
 
   // Canonical routes as specified in the proposal sitemap

@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Terms of Service & Institutional Bylaws',
-  description: 'Official terms of service, intellectual property guidelines, code of conduct, and charter bylaws governing digital usage.',
+  title: 'Terms of Use',
+  description: 'Terms of use of the IIM Bhubaneswar Chapter website.',
   alternates: {
     canonical: '/terms',
   },
   openGraph: {
-    title: 'Terms of Service & Institutional Bylaws | IIM Bhubaneswar Chapter',
-    description: 'Official terms of service, intellectual property guidelines, code of conduct, and charter bylaws governing digital usage.',
+    title: 'Terms of Use | IIM Bhubaneswar Chapter',
+    description: 'Terms of use of the IIM Bhubaneswar Chapter website.',
     url: `${SITE_URL}/terms`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Terms of Service & Institutional Bylaws',
+        alt: 'Terms of Use',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Terms of Service & Institutional Bylaws | IIM Bhubaneswar Chapter',
-    description: 'Official terms of service, intellectual property guidelines, code of conduct, and charter bylaws governing digital usage.',
+    title: 'Terms of Use | IIM Bhubaneswar Chapter',
+    description: 'Terms of use of the IIM Bhubaneswar Chapter website.',
     images: [siteMetadata.ogImage],
   },
 };

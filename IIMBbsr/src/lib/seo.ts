@@ -1,5 +1,5 @@
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || 'https://iimbhubaneswar.in';
+  process.env.NEXT_PUBLIC_SITE_URL || 'https://www.iimbbsr.in';
 
 export const siteMetadata = {
   name: 'The Indian Institute of Metals • Bhubaneswar Chapter',
@@ -18,7 +18,7 @@ export const siteMetadata = {
     country: 'IN',
   },
   contact: {
-    email: 'executive@iimbhubaneswar.in',
+    email: 'iimbhubaneswarchapter@gmail.com',
     phone: '+91-674-237-1234',
   },
   parentOrganization: {

@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Join Chapter • Membership Categories & Application',
-  description: 'Enroll as a Life Member, Fellow, Student Affiliate, or Corporate Patron in The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
+  title: 'Membership',
+  description: 'How to join The Indian Institute of Metals through the Bhubaneswar Chapter.',
   alternates: {
     canonical: '/membership',
   },
   openGraph: {
-    title: 'Join Chapter • Membership Categories & Application | IIM Bhubaneswar Chapter',
-    description: 'Enroll as a Life Member, Fellow, Student Affiliate, or Corporate Patron in The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
+    title: 'Membership | IIM Bhubaneswar Chapter',
+    description: 'How to join The Indian Institute of Metals through the Bhubaneswar Chapter.',
     url: `${SITE_URL}/membership`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Join Chapter • Membership Categories & Application',
+        alt: 'Membership',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Join Chapter • Membership Categories & Application | IIM Bhubaneswar Chapter',
-    description: 'Enroll as a Life Member, Fellow, Student Affiliate, or Corporate Patron in The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
+    title: 'Membership | IIM Bhubaneswar Chapter',
+    description: 'How to join The Indian Institute of Metals through the Bhubaneswar Chapter.',
     images: [siteMetadata.ogImage],
   },
 };

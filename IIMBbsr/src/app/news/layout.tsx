@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Official News, Gazettes & Circulars',
-  description: 'Official circulars, call for papers, AGM election notices, awards nomination announcements, and executive reports from the Secretariat.',
+  title: 'News and circulars',
+  description: 'Notices, circulars and announcements from the IIM Bhubaneswar Chapter.',
   alternates: {
     canonical: '/news',
   },
   openGraph: {
-    title: 'Official News, Gazettes & Circulars | IIM Bhubaneswar Chapter',
-    description: 'Official circulars, call for papers, AGM election notices, awards nomination announcements, and executive reports from the Secretariat.',
+    title: 'News and circulars | IIM Bhubaneswar Chapter',
+    description: 'Notices, circulars and announcements from the IIM Bhubaneswar Chapter.',
     url: `${SITE_URL}/news`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Official News, Gazettes & Circulars',
+        alt: 'News and circulars',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Official News, Gazettes & Circulars | IIM Bhubaneswar Chapter',
-    description: 'Official circulars, call for papers, AGM election notices, awards nomination announcements, and executive reports from the Secretariat.',
+    title: 'News and circulars | IIM Bhubaneswar Chapter',
+    description: 'Notices, circulars and announcements from the IIM Bhubaneswar Chapter.',
     images: [siteMetadata.ogImage],
   },
 };

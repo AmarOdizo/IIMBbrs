@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Admin Portal & Control Center',
+  title: 'Admin',
   description: 'Authorized administrative portal for The Indian Institute of Metals • Bhubaneswar Chapter.',
   robots: {
     index: false,

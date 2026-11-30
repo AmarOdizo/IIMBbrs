@@ -1036,7 +1036,7 @@ function AdminPageContent() {
                 href="/"
                 className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-white transition-colors"
               >
-                <span>← Return to Public Website (iimbhubaneswar.in)</span>
+                <span>← Return to Public Website (iimbbsr.in)</span>
                 <ExternalLink className="w-3 h-3" />
               </Link>
             </div>
@@ -2359,6 +2359,10 @@ function AdminPageContent() {
                     <option value="Technical Workshop">Technical Workshop</option>
                     <option value="Memorial Lecture">Memorial Lecture</option>
                     <option value="Annual General Meeting">Annual General Meeting</option>
+                    <option value="Conference">Conference</option>
+                    <option value="Quiz">Quiz</option>
+                    <option value="Colloquium">Colloquium</option>
+                    <option value="Industrial Visit">Industrial Visit</option>
                   </select>
                 </div>
                 <div>

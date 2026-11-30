@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Technical Calendar & Upcoming Symposia 2026',
-  description: 'Annual calendar of national symposia, green hydrogen blast furnace workshops, memorial lectures, and intercollegiate materials hackathons.',
+  title: 'Events',
+  description: 'Lectures, conferences, quizzes and general meetings of the IIM Bhubaneswar Chapter.',
   alternates: {
     canonical: '/events',
   },
   openGraph: {
-    title: 'Technical Calendar & Upcoming Symposia 2026 | IIM Bhubaneswar Chapter',
-    description: 'Annual calendar of national symposia, green hydrogen blast furnace workshops, memorial lectures, and intercollegiate materials hackathons.',
+    title: 'Events | IIM Bhubaneswar Chapter',
+    description: 'Lectures, conferences, quizzes and general meetings of the IIM Bhubaneswar Chapter.',
     url: `${SITE_URL}/events`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Technical Calendar & Upcoming Symposia 2026',
+        alt: 'Events',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Technical Calendar & Upcoming Symposia 2026 | IIM Bhubaneswar Chapter',
-    description: 'Annual calendar of national symposia, green hydrogen blast furnace workshops, memorial lectures, and intercollegiate materials hackathons.',
+    title: 'Events | IIM Bhubaneswar Chapter',
+    description: 'Lectures, conferences, quizzes and general meetings of the IIM Bhubaneswar Chapter.',
     images: [siteMetadata.ogImage],
   },
 };

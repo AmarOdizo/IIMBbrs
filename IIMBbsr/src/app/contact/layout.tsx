@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Contact Secretariat & Executive Council Desk',
-  description: 'Get in touch with the IIM Bhubaneswar Chapter Secretariat at CSIR-IMMT, Bhubaneswar. Official address, council emails, and telephone lines.',
+  title: 'Contact',
+  description: 'Address, phone and email of the Bhubaneswar Chapter of The Indian Institute of Metals at CSIR-IMMT, Bhubaneswar.',
   alternates: {
     canonical: '/contact',
   },
   openGraph: {
-    title: 'Contact Secretariat & Executive Council Desk | IIM Bhubaneswar Chapter',
-    description: 'Get in touch with the IIM Bhubaneswar Chapter Secretariat at CSIR-IMMT, Bhubaneswar. Official address, council emails, and telephone lines.',
+    title: 'Contact | IIM Bhubaneswar Chapter',
+    description: 'Address, phone and email of the Bhubaneswar Chapter of The Indian Institute of Metals at CSIR-IMMT, Bhubaneswar.',
     url: `${SITE_URL}/contact`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Contact Secretariat & Executive Council Desk',
+        alt: 'Contact',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Contact Secretariat & Executive Council Desk | IIM Bhubaneswar Chapter',
-    description: 'Get in touch with the IIM Bhubaneswar Chapter Secretariat at CSIR-IMMT, Bhubaneswar. Official address, council emails, and telephone lines.',
+    title: 'Contact | IIM Bhubaneswar Chapter',
+    description: 'Address, phone and email of the Bhubaneswar Chapter of The Indian Institute of Metals at CSIR-IMMT, Bhubaneswar.',
     images: [siteMetadata.ogImage],
   },
 };

@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Chapter Photo Gallery & Technical Archives',
-  description: 'Visual documentation of foundation day felicitations, industrial plant immersion visits, award ceremonies, and distinguished memorial lectures.',
+  title: 'Photographs',
+  description: 'Photographs from meetings, lectures, quizzes and conferences of the IIM Bhubaneswar Chapter.',
   alternates: {
     canonical: '/gallery',
   },
   openGraph: {
-    title: 'Chapter Photo Gallery & Technical Archives | IIM Bhubaneswar Chapter',
-    description: 'Visual documentation of foundation day felicitations, industrial plant immersion visits, award ceremonies, and distinguished memorial lectures.',
+    title: 'Photographs | IIM Bhubaneswar Chapter',
+    description: 'Photographs from meetings, lectures, quizzes and conferences of the IIM Bhubaneswar Chapter.',
     url: `${SITE_URL}/gallery`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Chapter Photo Gallery & Technical Archives',
+        alt: 'Photographs',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Chapter Photo Gallery & Technical Archives | IIM Bhubaneswar Chapter',
-    description: 'Visual documentation of foundation day felicitations, industrial plant immersion visits, award ceremonies, and distinguished memorial lectures.',
+    title: 'Photographs | IIM Bhubaneswar Chapter',
+    description: 'Photographs from meetings, lectures, quizzes and conferences of the IIM Bhubaneswar Chapter.',
     images: [siteMetadata.ogImage],
   },
 };

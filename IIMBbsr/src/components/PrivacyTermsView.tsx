@@ -737,7 +737,7 @@ export default function PrivacyTermsView({ initialTab = 'privacy' }: PrivacyTerm
                       <h2 className="text-xl sm:text-2xl font-bold text-on-surface">Cookies &amp; Digital Session Analytics</h2>
                     </div>
                     <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed">
-                      The Chapter’s digital portal (<span className="font-mono text-xs">iimbhubaneswar.in</span>) maintains a minimalist digital footprint. We strictly enforce the following rules:
+                      The Chapter’s digital portal (<span className="font-mono text-xs">iimbbsr.in</span>) maintains a minimalist digital footprint. We strictly enforce the following rules:
                     </p>
                     <div className="p-4 bg-surface-container-low rounded-xl space-y-2">
                       <div className="flex items-center gap-2 text-on-surface font-bold text-sm sm:text-base">
@@ -822,7 +822,7 @@ export default function PrivacyTermsView({ initialTab = 'privacy' }: PrivacyTerm
                     </div>
                     <div className="space-y-3 text-sm sm:text-base text-on-surface-variant leading-relaxed">
                       <p>
-                        1.1. These Statutory Terms &amp; Conditions (hereinafter referred to as the <strong>&quot;Terms&quot;</strong>) govern the administrative rights, institutional protocols, event registrations, membership privileges, and digital usage of the portal <em>iimbhubaneswar.in</em>, owned and administered by The Indian Institute of Metals, Bhubaneswar Chapter (registered regional chapter affiliate under the National Headquarters at Metal House, Salt Lake, Kolkata).
+                        1.1. These Statutory Terms &amp; Conditions (hereinafter referred to as the <strong>&quot;Terms&quot;</strong>) govern the administrative rights, institutional protocols, event registrations, membership privileges, and digital usage of the portal <em>iimbbsr.in</em>, owned and administered by The Indian Institute of Metals, Bhubaneswar Chapter (registered regional chapter affiliate under the National Headquarters at Metal House, Salt Lake, Kolkata).
                       </p>
                       <p>
                         1.2. By accessing this portal, paying annual dues, enrolling in technical conferences, or applying for collegiate chapter authorization, any person, professional fellow, student member, or corporate enterprise agrees unconditionally to be bound by these Terms and the parent Constitution of The Indian Institute of Metals (Act XXI of 1860).

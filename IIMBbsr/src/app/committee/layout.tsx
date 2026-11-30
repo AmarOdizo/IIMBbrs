@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Executive Committee & Chapter Leadership',
-  description: 'Elected executive council, council members, past chairmen roster, and institutional advisors of The Indian Institute of Metals • Bhubaneswar Chapter.',
+  title: 'Executive Committee',
+  description: 'Office bearers and executive committee members of the Bhubaneswar Chapter of The Indian Institute of Metals.',
   alternates: {
     canonical: '/committee',
   },
   openGraph: {
-    title: 'Executive Committee & Chapter Leadership | IIM Bhubaneswar Chapter',
-    description: 'Elected executive council, council members, past chairmen roster, and institutional advisors of The Indian Institute of Metals • Bhubaneswar Chapter.',
+    title: 'Executive Committee | IIM Bhubaneswar Chapter',
+    description: 'Office bearers and executive committee members of the Bhubaneswar Chapter of The Indian Institute of Metals.',
     url: `${SITE_URL}/committee`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Executive Committee & Chapter Leadership',
+        alt: 'Executive Committee',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Executive Committee & Chapter Leadership | IIM Bhubaneswar Chapter',
-    description: 'Elected executive council, council members, past chairmen roster, and institutional advisors of The Indian Institute of Metals • Bhubaneswar Chapter.',
+    title: 'Executive Committee | IIM Bhubaneswar Chapter',
+    description: 'Office bearers and executive committee members of the Bhubaneswar Chapter of The Indian Institute of Metals.',
     images: [siteMetadata.ogImage],
   },
 };

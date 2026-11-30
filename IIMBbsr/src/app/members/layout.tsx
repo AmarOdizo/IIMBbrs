@@ -3,14 +3,14 @@ import JsonLd from '@/components/JsonLd';
 import { SITE_URL, siteMetadata, getBreadcrumbSchema } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Verified Members & Institutional Fellows Directory',
-  description: 'Searchable directory of verified Life Members, Fellows, Student Scholars, and Corporate Partners of The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
+  title: 'Members',
+  description: 'Members of The Indian Institute of Metals attached to the Bhubaneswar Chapter.',
   alternates: {
     canonical: '/members',
   },
   openGraph: {
-    title: 'Verified Members & Institutional Fellows Directory | IIM Bhubaneswar Chapter',
-    description: 'Searchable directory of verified Life Members, Fellows, Student Scholars, and Corporate Partners of The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
+    title: 'Members | IIM Bhubaneswar Chapter',
+    description: 'Members of The Indian Institute of Metals attached to the Bhubaneswar Chapter.',
     url: `${SITE_URL}/members`,
     siteName: siteMetadata.name,
     locale: siteMetadata.locale,
@@ -20,14 +20,14 @@ export const metadata: Metadata = {
         url: siteMetadata.ogImage,
         width: 1200,
         height: 630,
-        alt: 'Verified Members & Institutional Fellows Directory',
+        alt: 'Members',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Verified Members & Institutional Fellows Directory | IIM Bhubaneswar Chapter',
-    description: 'Searchable directory of verified Life Members, Fellows, Student Scholars, and Corporate Partners of The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
+    title: 'Members | IIM Bhubaneswar Chapter',
+    description: 'Members of The Indian Institute of Metals attached to the Bhubaneswar Chapter.',
     images: [siteMetadata.ogImage],
   },
 };

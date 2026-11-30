@@ -46,6 +46,8 @@ const EventSchema: Schema<IEvent> = new Schema(
         'Industrial Visit',
         'Colloquium',
         'Annual General Meeting',
+        'Conference',
+        'Quiz',
       ],
       required: [true, 'Event type is required'],
     },

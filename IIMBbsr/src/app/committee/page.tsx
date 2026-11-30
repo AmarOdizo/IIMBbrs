@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     title: 'Executive Committee (2026–27) | IIM Bhubaneswar Chapter',
     description:
       'Executive Committee and Council leadership of The Indian Institute of Metals (IIM) Bhubaneswar Chapter.',
-    url: 'https://iimbhubaneswar.in/committee',
+    url: 'https://www.iimbbsr.in/committee',
   },
 };
 

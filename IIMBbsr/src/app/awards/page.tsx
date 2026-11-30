@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     title: 'Chapter Awards, Honors & Fellowships | IIM Bhubaneswar Chapter',
     description:
       'Seminal annual traditions and honors recognizing metallurgical excellence, research breakthrough citations, and collegiate talent in Eastern India.',
-    url: 'https://iimbhubaneswar.in/awards',
+    url: 'https://www.iimbbsr.in/awards',
   },
 };
 
