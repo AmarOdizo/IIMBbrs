@@ -67,11 +67,19 @@ export default function ContactForm() {
     setFormData((prev) => ({ ...prev, [id]: value }));
   };
 
+  const toBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = (error) => reject(error);
+    });
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        setError('Attachment file size cannot exceed 10MB.');
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Attachment file size cannot exceed 5MB for direct database storage.');
         return;
       }
       setAttachment(file);
@@ -90,26 +98,17 @@ export default function ContactForm() {
 
     try {
       let attachmentUrl = '';
+      let attachmentFileName = '';
+      let attachmentFileType = '';
 
-      // 1. Upload attachment to ImageKit if provided
+      // Convert attachment directly to Base64 for MongoDB (No ImageKit)
       if (attachment) {
-        const uploadData = new FormData();
-        uploadData.append('file', attachment);
-        uploadData.append('folder', '/iimbbsr/contact-inquiries');
-
-        const uploadRes = await fetch('/api/upload', {
-          method: 'POST',
-          body: uploadData,
-        });
-
-        const uploadJson = await uploadRes.json();
-        if (!uploadRes.ok || !uploadJson.success) {
-          throw new Error(uploadJson.error || 'Failed to upload attachment file');
-        }
-        attachmentUrl = uploadJson.data.url;
+        attachmentUrl = await toBase64(attachment);
+        attachmentFileName = attachment.name;
+        attachmentFileType = attachment.type;
       }
 
-      // 2. Submit Inquiry to MongoDB via /api/contact
+      // Submit Inquiry directly to MongoDB via /api/contact
       const response = await fetch('/api/contact', {
         method: 'POST',
         headers: {
@@ -124,6 +123,8 @@ export default function ContactForm() {
           subjectRef: formData.subjectRef.trim(),
           messageBody: formData.messageBody.trim(),
           attachmentUrl: attachmentUrl || undefined,
+          attachmentFileName: attachmentFileName || undefined,
+          attachmentFileType: attachmentFileType || undefined,
         }),
       });
 
@@ -158,190 +159,190 @@ export default function ContactForm() {
   };
 
   return (
-      <form className="space-y-3" onSubmit={handleSubmit}>
-        {/* Name & Email Dual Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-on-surface" htmlFor="fullName">
-                    Full Name <span className="text-primary">*</span>
-                  </label>
-                  <input
-                    id="fullName"
-                    type="text"
-                    placeholder="Enter your full name"
-                    value={formData.fullName}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
-                  />
-                </div>
-                    <div className="flex flex-col gap-1">
-                      <label className="text-xs font-semibold text-on-surface" htmlFor="email">
-                        Email Address <span className="text-primary">*</span>
-                      </label>
-                      <input
-                        id="email"
-                        type="email"
-                        placeholder="name@example.com"
-                        value={formData.email}
-                        onChange={handleInputChange}
-                        required
-                        disabled={loading}
-                        className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
-                      />
-                    </div>
-                </div>
+    <form className="space-y-3" onSubmit={handleSubmit}>
+      {/* Name & Email Dual Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-on-surface" htmlFor="fullName">
+            Full Name <span className="text-primary">*</span>
+          </label>
+          <input
+            id="fullName"
+            type="text"
+            placeholder="Enter your full name"
+            value={formData.fullName}
+            onChange={handleInputChange}
+            required
+            disabled={loading}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-on-surface" htmlFor="email">
+            Email Address <span className="text-primary">*</span>
+          </label>
+          <input
+            id="email"
+            type="email"
+            placeholder="name@example.com"
+            value={formData.email}
+            onChange={handleInputChange}
+            required
+            disabled={loading}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
+          />
+        </div>
+      </div>
 
-                {/* Phone & Organization Dual Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="flex flex-col gap-1">
-                          <label className="text-xs font-semibold text-on-surface" htmlFor="phone">
-                            Phone Number <span className="text-secondary font-normal">(Optional)</span>
-                          </label>
-                          <input
-                            id="phone"
-                            type="tel"
-                            placeholder="+91 98765 43210"
-                            value={formData.phone}
-                            onChange={handleInputChange}
-                            disabled={loading}
-                            className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
-                          />
-                        </div>
-                            <div className="flex flex-col gap-1">
-                              <label className="text-xs font-semibold text-on-surface" htmlFor="organization">
-                                Organization / Institution <span className="text-primary">*</span>
-                              </label>
-                              <input
-                                id="organization"
-                                type="text"
-                                placeholder="Company or Institute name"
-                                value={formData.organization}
-                                onChange={handleInputChange}
-                                required
-                                disabled={loading}
-                                className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
-                              />
-                            </div>
-                        </div>
+      {/* Phone & Organization Dual Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-on-surface" htmlFor="phone">
+            Phone Number <span className="text-secondary font-normal">(Optional)</span>
+          </label>
+          <input
+            id="phone"
+            type="tel"
+            placeholder="+91 98765 43210"
+            value={formData.phone}
+            onChange={handleInputChange}
+            disabled={loading}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
+          />
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-semibold text-on-surface" htmlFor="organization">
+            Organization / Institution <span className="text-primary">*</span>
+          </label>
+          <input
+            id="organization"
+            type="text"
+            placeholder="Company or Institute name"
+            value={formData.organization}
+            onChange={handleInputChange}
+            required
+            disabled={loading}
+            className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
+          />
+        </div>
+      </div>
 
-                            {/* Subject */}
-                            <div className="flex flex-col gap-1">
-                              <label className="text-xs font-semibold text-on-surface" htmlFor="subjectRef">
-                                Subject <span className="text-primary">*</span>
-                              </label>
-                              <input
-                                id="subjectRef"
-                                type="text"
-                                placeholder="Subject of your message"
-                                value={formData.subjectRef}
-                                onChange={handleInputChange}
-                                required
-                                disabled={loading}
-                                className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
-                              />
-                            </div>
+      {/* Subject */}
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-semibold text-on-surface" htmlFor="subjectRef">
+          Subject <span className="text-primary">*</span>
+        </label>
+        <input
+          id="subjectRef"
+          type="text"
+          placeholder="Subject of your message"
+          value={formData.subjectRef}
+          onChange={handleInputChange}
+          required
+          disabled={loading}
+          className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all border border-slate-200/60 focus:border-primary/50"
+        />
+      </div>
 
-                            {/* Message Body */}
-                              <div className="flex flex-col gap-1">
-                                <div className="flex items-center justify-between">
-                                    <label className="text-xs font-semibold text-on-surface" htmlFor="messageBody">
-                                      Message <span className="text-primary">*</span>
-                                    </label>
-                                      <span className="text-[11px] text-secondary">
-                                        {formData.messageBody.length} / 2500
-                                      </span>
-                                    </div>
-                                    <textarea
-                                      id="messageBody"
-                                      rows={3}
-                                      maxLength={2500}
-                                      placeholder="Write your message here..."
-                                      value={formData.messageBody}
-                                      onChange={handleInputChange}
-                                      required
-                                      disabled={loading}
-                                      className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all resize-y border border-slate-200/60 focus:border-primary/50"
-                                    />
-                                </div>
+      {/* Message Body */}
+      <div className="flex flex-col gap-1">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-semibold text-on-surface" htmlFor="messageBody">
+            Message <span className="text-primary">*</span>
+          </label>
+          <span className="text-[11px] text-secondary">
+            {formData.messageBody.length} / 2500
+          </span>
+        </div>
+        <textarea
+          id="messageBody"
+          rows={3}
+          maxLength={2500}
+          placeholder="Write your message here..."
+          value={formData.messageBody}
+          onChange={handleInputChange}
+          required
+          disabled={loading}
+          className="w-full px-3 py-2 rounded-lg bg-surface-container-low text-on-surface text-sm placeholder:text-secondary/50 focus:bg-surface-container-lowest focus:outline-none transition-all resize-y border border-slate-200/60 focus:border-primary/50"
+        />
+      </div>
 
-                                    {/* Attachment info (if file attached) */}
-                                    {attachment && (
-                                      <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
-                                        <span className="flex items-center gap-1.5 truncate">
-                                          <Paperclip className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                                          <span className="font-semibold truncate">{attachment.name}</span>
-                                          <span className="text-emerald-600 shrink-0">({(attachment.size / 1024).toFixed(1)} KB)</span>
-                                        </span>
-                                        <button
-                                          type="button"
-                                          onClick={removeAttachment}
-                                          className="text-rose-600 hover:text-rose-800 p-0.5 ml-2"
-                                          title="Remove attachment"
-                                        >
-                                          <X className="w-3.5 h-3.5" />
-                                        </button>
-                                      </div>
-                                    )}
-
-                                  {/* Error alert */}
-                                  {error && (
-                                      <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 text-xs">
-                                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-                                        <p>{error}</p>
-                                      </div>
+      {/* Attachment info (if file attached) */}
+      {attachment && (
+        <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center justify-between">
+          <span className="flex items-center gap-1.5 truncate">
+            <Paperclip className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <span className="font-semibold truncate">{attachment.name}</span>
+            <span className="text-emerald-600 shrink-0">({(attachment.size / 1024).toFixed(1)} KB)</span>
+          </span>
+          <button
+            type="button"
+            onClick={removeAttachment}
+            className="text-rose-600 hover:text-rose-800 p-0.5 ml-2"
+            title="Remove attachment"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
       )}
 
-                                      {/* Success alert */}
-                                      {success && (
-                                                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2.5 text-xs">
-                                                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                                                  <div className="flex flex-col gap-0.5">
-                                                    <span className="font-semibold">Message Sent Successfully!</span>
-                                                    <p>
-                                                      Reference Number:{' '}
-                                                      <span className="font-mono font-bold text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded">
-                                                        {success.docketId}
-                                                      </span>
-                                                    </p>
-                                                  </div>
-                                                </div>
+      {/* Error alert */}
+      {error && (
+        <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 flex items-start gap-2.5 text-xs">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <p>{error}</p>
+        </div>
       )}
 
-                                                  {/* Compact Action Bar: Attach Button on left, Submit Button on right */}
-                                                  <div className="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3">
-                                                    <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 hover:border-primary/40 bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-semibold transition-colors shrink-0 w-full sm:w-auto justify-center">
-                                                      <Paperclip className="w-3.5 h-3.5 text-primary" />
-                                                      <span>{attachment ? 'Change Attachment' : 'Attach File (Optional)'}</span>
-                                                      <input
-                                                        type="file"
-                                                        onChange={handleFileChange}
-                                                        disabled={loading}
-                                                        className="hidden"
-                                                        accept=".pdf,.doc,.docx,.zip,.png,.jpg,.jpeg,.webp"
-                                                      />
-                                                    </label>
+      {/* Success alert */}
+      {success && (
+        <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 flex items-start gap-2.5 text-xs">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+          <div className="flex flex-col gap-0.5">
+            <span className="font-semibold">Message Sent Successfully!</span>
+            <p>
+              Reference Number:{' '}
+              <span className="font-mono font-bold text-emerald-800 bg-emerald-100 px-1 py-0.5 rounded">
+                {success.docketId}
+              </span>
+            </p>
+          </div>
+        </div>
+      )}
 
-                                                    <button
-                                                      type="submit"
-                                                      disabled={loading}
-                                                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-white hover:bg-primary-container font-semibold text-sm transition-all shadow-sm group disabled:opacity-50"
-                                                    >
-                                                      {loading ? (
-                                                        <>
-                                                          <Loader2 className="w-4 h-4 animate-spin" />
-                                                          <span>Sending...</span>
-                                                        </>
-                                                      ) : (
-                                                        <>
-                                                          <span>Send Message</span>
-                                                          <Send className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-                                                        </>
-                                                      )}
-                                                    </button>
-                                                  </div>
-                                                </form>
-                                                );
+      {/* Compact Action Bar: Attach Button on left, Submit Button on right */}
+      <div className="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 hover:border-primary/40 bg-surface-container-low hover:bg-surface-container text-on-surface text-xs font-semibold transition-colors shrink-0 w-full sm:w-auto justify-center">
+          <Paperclip className="w-3.5 h-3.5 text-primary" />
+          <span>{attachment ? 'Change Attachment' : 'Attach File (Optional)'}</span>
+          <input
+            type="file"
+            onChange={handleFileChange}
+            disabled={loading}
+            className="hidden"
+            accept=".pdf,.doc,.docx,.zip,.png,.jpg,.jpeg,.webp"
+          />
+        </label>
+
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg bg-primary text-white hover:bg-primary-container font-semibold text-sm transition-all shadow-sm group disabled:opacity-50"
+        >
+          {loading ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              <span>Sending...</span>
+            </>
+          ) : (
+            <>
+              <span>Send Message</span>
+              <Send className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
 }
 

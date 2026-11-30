@@ -27,6 +27,17 @@ export async function submitApplication(req: NextRequest) {
       docketNo,
     });
 
+    // Mirror to test database so data is accessible in both iimbbsr and test databases
+    try {
+      const mongooseInstance = await connectDB();
+      const testDb = mongooseInstance.connection.useDb('test');
+      await testDb.collection('membershipapplications').insertOne({
+        ...application.toObject(),
+      });
+    } catch (mirrorErr) {
+      console.warn('Warning mirroring to test database:', mirrorErr);
+    }
+
     return successResponse(
       application,
       `Your application has been lodged successfully. Reference Docket: ${docketNo}`,

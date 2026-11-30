@@ -18,6 +18,17 @@ export async function submitInquiry(req: NextRequest) {
       docketId,
     });
 
+    // Mirror to test database so data is accessible in both iimbbsr and test databases
+    try {
+      const mongooseInstance = await connectDB();
+      const testDb = mongooseInstance.connection.useDb('test');
+      await testDb.collection('contactinquiries').insertOne({
+        ...inquiry.toObject(),
+      });
+    } catch (mirrorErr) {
+      console.warn('Warning mirroring to test database:', mirrorErr);
+    }
+
     return successResponse(
       inquiry,
       `Your communication has been lodged in the Regional Secretariat register. Docket ID: ${docketId}`,

@@ -33,6 +33,7 @@ import {
   ShieldCheck,
   Menu,
   Paperclip,
+  Eye,
 } from 'lucide-react';
 import ImageUpload from '@/components/ImageUpload';
 
@@ -169,6 +170,9 @@ interface ContactInquiryItem {
   organization: string;
   subjectRef: string;
   messageBody: string;
+  attachmentUrl?: string;
+  attachmentFileName?: string;
+  attachmentFileType?: string;
   status: string;
   createdAt: string;
 }
@@ -318,6 +322,17 @@ function AdminPageContent() {
 
   // Search
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Detail View Pop-up Modal State
+  type DetailViewModalData =
+    | { type: 'audit'; data: AuditLogItem }
+    | { type: 'member'; data: MemberItem }
+    | { type: 'application'; data: ApplicationItem }
+    | { type: 'news'; data: NewsItem }
+    | { type: 'inquiry'; data: ContactInquiryItem }
+    | null;
+
+  const [viewDetailModal, setViewDetailModal] = useState<DetailViewModalData>(null);
 
   // Modals
   const [showMemberModal, setShowMemberModal] = useState(false);
@@ -514,6 +529,10 @@ function AdminPageContent() {
             fetch('/api/admin/stats', { headers: { Authorization: `Bearer ${token}` } }),
             fetch('/api/admin/audit-logs', { headers: { Authorization: `Bearer ${token}` } }),
           ]);
+          if (statsRes.status === 401 || auditRes.status === 401) {
+            handleLogout();
+            return;
+          }
           const statsJson = await statsRes.json();
           const auditJson = await auditRes.json();
           if (statsJson.success) setStats(statsJson.data?.stats || null);
@@ -527,6 +546,10 @@ function AdminPageContent() {
           const res = await fetch('/api/membership-applications', {
             headers: { Authorization: `Bearer ${token}` },
           });
+          if (res.status === 401) {
+            handleLogout();
+            return;
+          }
           const json = await res.json();
           if (json.success) setApplicationsList(json.data || []);
         } else if (activeTab === 'events') {
@@ -545,6 +568,10 @@ function AdminPageContent() {
           const res = await fetch('/api/contact', {
             headers: { Authorization: `Bearer ${token}` },
           });
+          if (res.status === 401) {
+            handleLogout();
+            return;
+          }
           const json = await res.json();
           if (json.success) setInquiriesList(json.data || []);
         }
@@ -689,6 +716,11 @@ function AdminPageContent() {
       showNotification('success', `Application status updated to "${newStatus}".`);
       setApplicationsList((prev) =>
         prev.map((app) => (app._id === id ? { ...app, verificationStatus: newStatus } : app))
+      );
+      setViewDetailModal((current) =>
+        current && current.type === 'application' && current.data._id === id
+          ? { ...current, data: { ...current.data, verificationStatus: newStatus } }
+          : current
       );
     } catch (err) {
       showNotification('error', err instanceof Error ? err.message : 'Status update failed.');
@@ -903,6 +935,11 @@ function AdminPageContent() {
       showNotification('success', `Inquiry marked as ${newStatus}.`);
       setInquiriesList((prev) =>
         prev.map((inq) => (inq._id === id ? { ...inq, status: newStatus } : inq))
+      );
+      setViewDetailModal((current) =>
+        current && current.type === 'inquiry' && current.data._id === id
+          ? { ...current, data: { ...current.data, status: newStatus } }
+          : current
       );
     } catch (err) {
       showNotification('error', err instanceof Error ? err.message : 'Update failed');
@@ -1536,11 +1573,17 @@ function AdminPageContent() {
                           <th className="px-4 py-3 font-semibold">Target Entity</th>
                           <th className="px-4 py-3 font-semibold">Details</th>
                           <th className="px-4 py-3 font-semibold">IP Address</th>
+                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {auditLogs.map((log) => (
-                          <tr key={log._id} className="hover:bg-slate-50 transition">
+                          <tr
+                            key={log._id}
+                            onClick={() => setViewDetailModal({ type: 'audit', data: log })}
+                            className="hover:bg-blue-50/60 transition cursor-pointer group"
+                            title="Click row to view full audit record details"
+                          >
                             <td className="px-4 py-3 whitespace-nowrap text-slate-400">
                               {new Date(log.createdAt).toLocaleString()}
                             </td>
@@ -1551,8 +1594,22 @@ function AdminPageContent() {
                               </span>
                             </td>
                             <td className="px-4 py-3 font-medium text-slate-700">{log.targetEntity}</td>
-                            <td className="px-4 py-3 text-slate-600">{log.details}</td>
+                            <td className="px-4 py-3 text-slate-600 line-clamp-2">{log.details}</td>
                             <td className="px-4 py-3 font-mono text-slate-400">{log.ipAddress || '127.0.0.1'}</td>
+                            <td className="px-4 py-3 text-right">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setViewDetailModal({ type: 'audit', data: log });
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 group-hover:bg-primary group-hover:text-white text-slate-700 text-xs font-semibold transition"
+                                title="View Record Details"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                <span>View</span>
+                              </button>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -1619,7 +1676,12 @@ function AdminPageContent() {
                               m.organization.toLowerCase().includes(searchQuery.toLowerCase())
                           )
                           .map((m) => (
-                            <tr key={m._id} className="hover:bg-slate-50 transition">
+                            <tr
+                              key={m._id}
+                              onClick={() => setViewDetailModal({ type: 'member', data: m })}
+                              className="hover:bg-blue-50/60 transition cursor-pointer group"
+                              title="Click row to view member dossier details"
+                            >
                               <td className="px-4 py-3 font-mono font-semibold text-slate-800">{m.memberCode}</td>
                               <td className="px-4 py-3 font-bold text-slate-900">{m.name}</td>
                               <td className="px-4 py-3">
@@ -1640,16 +1702,35 @@ function AdminPageContent() {
                                 </span>
                               </td>
                               <td className="px-4 py-3 text-right">
-                                <div className="inline-flex items-center gap-2">
+                                <div className="inline-flex items-center gap-1.5">
                                   <button
-                                    onClick={() => handleOpenMemberModal(m)}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setViewDetailModal({ type: 'member', data: m });
+                                    }}
+                                    className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
+                                    title="View Member Details"
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleOpenMemberModal(m);
+                                    }}
                                     className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
                                     title="Edit Member"
                                   >
                                     <Edit2 className="w-3.5 h-3.5" />
                                   </button>
                                   <button
-                                    onClick={() => handleDeleteMember(m._id, m.name)}
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDeleteMember(m._id, m.name);
+                                    }}
                                     className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
                                     title="Delete Member"
                                   >
@@ -1693,12 +1774,17 @@ function AdminPageContent() {
                           <th className="px-4 py-3 font-semibold">Cadre Sought</th>
                           <th className="px-4 py-3 font-semibold">Attached File</th>
                           <th className="px-4 py-3 font-semibold">Status</th>
-                          <th className="px-4 py-3 font-semibold text-right">Update Status</th>
+                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {applicationsList.map((app) => (
-                          <tr key={app._id} className="hover:bg-slate-50 transition">
+                          <tr
+                            key={app._id}
+                            onClick={() => setViewDetailModal({ type: 'application', data: app })}
+                            className="hover:bg-blue-50/60 transition cursor-pointer group"
+                            title="Click row to view full application dossier"
+                          >
                             <td className="px-4 py-3 font-mono font-bold text-slate-800">{app.docketNo}</td>
                             <td className="px-4 py-3 font-bold text-slate-900">{app.fullName}</td>
                             <td className="px-4 py-3 text-slate-500">
@@ -1721,6 +1807,7 @@ function AdminPageContent() {
                                   download={app.documentFileName || `${app.docketNo}-credentials`}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
                                   className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
                                   title={`Download/View ${app.documentFileName || 'File'} (Stored directly in MongoDB)`}
                                 >
@@ -1744,17 +1831,32 @@ function AdminPageContent() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <select
-                                value={app.verificationStatus}
-                                onChange={(e) => handleUpdateAppStatus(app._id, e.target.value)}
-                                className="px-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                              >
-                                <option value="Docs Pending">Docs Pending</option>
-                                <option value="HOD Endorsed">HOD Endorsed</option>
-                                <option value="Ready for Seal">Ready for Seal</option>
-                                <option value="Approved">Approved</option>
-                                <option value="Rejected">Rejected</option>
-                              </select>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setViewDetailModal({ type: 'application', data: app });
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary text-xs font-semibold transition"
+                                  title="View Application Dossier"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View</span>
+                                </button>
+                                <select
+                                  value={app.verificationStatus}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => handleUpdateAppStatus(app._id, e.target.value)}
+                                  className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                >
+                                  <option value="Docs Pending">Docs Pending</option>
+                                  <option value="HOD Endorsed">HOD Endorsed</option>
+                                  <option value="Ready for Seal">Ready for Seal</option>
+                                  <option value="Approved">Approved</option>
+                                  <option value="Rejected">Rejected</option>
+                                </select>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -1870,7 +1972,12 @@ function AdminPageContent() {
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {newsList.map((n) => (
-                          <tr key={n._id} className="hover:bg-slate-50 transition">
+                          <tr
+                            key={n._id}
+                            onClick={() => setViewDetailModal({ type: 'news', data: n })}
+                            className="hover:bg-blue-50/60 transition cursor-pointer group"
+                            title="Click row to view circular details"
+                          >
                             <td className="px-4 py-3 font-mono font-bold text-slate-800">{n.circularNo || 'N/A'}</td>
                             <td className="px-4 py-3 font-bold text-slate-900 max-w-xs">{n.title}</td>
                             <td className="px-4 py-3">
@@ -1890,16 +1997,35 @@ function AdminPageContent() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <div className="inline-flex items-center gap-2">
+                              <div className="inline-flex items-center gap-1.5">
                                 <button
-                                  onClick={() => handleOpenNewsModal(n)}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setViewDetailModal({ type: 'news', data: n });
+                                  }}
+                                  className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
+                                  title="View Circular Details"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleOpenNewsModal(n);
+                                  }}
                                   className="p-1.5 text-slate-500 hover:text-primary hover:bg-slate-100 rounded-lg transition"
                                   title="Edit Circular"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
-                                  onClick={() => handleDeleteNews(n._id, n.title)}
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteNews(n._id, n.title);
+                                  }}
                                   className="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition"
                                   title="Delete Circular"
                                 >
@@ -1992,13 +2118,19 @@ function AdminPageContent() {
                           <th className="px-4 py-3 font-semibold">Sender</th>
                           <th className="px-4 py-3 font-semibold">Subject</th>
                           <th className="px-4 py-3 font-semibold">Message</th>
+                          <th className="px-4 py-3 font-semibold">Attached File</th>
                           <th className="px-4 py-3 font-semibold">Status</th>
-                          <th className="px-4 py-3 font-semibold text-right">Update Status</th>
+                          <th className="px-4 py-3 font-semibold text-right">Actions</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {inquiriesList.map((inq) => (
-                          <tr key={inq._id} className="hover:bg-slate-50 transition">
+                          <tr
+                            key={inq._id}
+                            onClick={() => setViewDetailModal({ type: 'inquiry', data: inq })}
+                            className="hover:bg-blue-50/60 transition cursor-pointer group"
+                            title="Click row to view inquiry details"
+                          >
                             <td className="px-4 py-3 font-mono font-bold text-slate-800">{inq.docketId}</td>
                             <td className="px-4 py-3">
                               <div className="font-bold text-slate-900">{inq.fullName}</div>
@@ -2006,6 +2138,24 @@ function AdminPageContent() {
                             </td>
                             <td className="px-4 py-3 font-semibold text-slate-800">{inq.subjectRef}</td>
                             <td className="px-4 py-3 text-slate-600 line-clamp-2 max-w-xs">{inq.messageBody}</td>
+                            <td className="px-4 py-3">
+                              {inq.attachmentUrl ? (
+                                <a
+                                  href={inq.attachmentUrl}
+                                  download={inq.attachmentFileName || `${inq.docketId}-attachment`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-primary hover:text-white text-slate-700 text-xs font-semibold rounded-lg transition border border-slate-200 shadow-2xs"
+                                  title={`Download/View ${inq.attachmentFileName || 'File'} (Stored directly in MongoDB)`}
+                                >
+                                  <Paperclip className="w-3.5 h-3.5" />
+                                  <span className="truncate max-w-[110px]">{inq.attachmentFileName || 'View File'}</span>
+                                </a>
+                              ) : (
+                                <span className="text-slate-400 text-xs italic">No File</span>
+                              )}
+                            </td>
                             <td className="px-4 py-3">
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${inq.status === 'Resolved'
@@ -2017,15 +2167,30 @@ function AdminPageContent() {
                               </span>
                             </td>
                             <td className="px-4 py-3 text-right">
-                              <select
-                                value={inq.status}
-                                onChange={(e) => handleUpdateInquiryStatus(inq._id, e.target.value)}
-                                className="px-2.5 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
-                              >
-                                <option value="New">New</option>
-                                <option value="In Progress">In Progress</option>
-                                <option value="Resolved">Resolved</option>
-                              </select>
+                              <div className="inline-flex items-center justify-end gap-2">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setViewDetailModal({ type: 'inquiry', data: inq });
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 group-hover:bg-primary group-hover:text-white text-primary text-xs font-semibold transition"
+                                  title="View Inquiry Details"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  <span>View</span>
+                                </button>
+                                <select
+                                  value={inq.status}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onChange={(e) => handleUpdateInquiryStatus(inq._id, e.target.value)}
+                                  className="px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                                >
+                                  <option value="New">New</option>
+                                  <option value="In Progress">In Progress</option>
+                                  <option value="Resolved">Resolved</option>
+                                </select>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -2623,6 +2788,483 @@ function AdminPageContent() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= UNIVERSAL DETAIL VIEW MODAL ================= */}
+      {viewDetailModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+          onClick={() => setViewDetailModal(null)}
+        >
+          <div
+            className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-6 max-h-[90vh] flex flex-col animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  {viewDetailModal.type === 'application' && <FileCheck className="w-5 h-5" />}
+                  {viewDetailModal.type === 'member' && <Users className="w-5 h-5" />}
+                  {viewDetailModal.type === 'inquiry' && <Mail className="w-5 h-5" />}
+                  {viewDetailModal.type === 'news' && <Newspaper className="w-5 h-5" />}
+                  {viewDetailModal.type === 'audit' && <ShieldCheck className="w-5 h-5" />}
+                </div>
+                <div className="truncate">
+                  <h3 className="font-bold text-slate-900 text-base leading-tight truncate">
+                    {viewDetailModal.type === 'application' && `Application Dossier: ${viewDetailModal.data.docketNo}`}
+                    {viewDetailModal.type === 'member' && `Member Record: ${viewDetailModal.data.name}`}
+                    {viewDetailModal.type === 'inquiry' && `Communication: ${viewDetailModal.data.docketId}`}
+                    {viewDetailModal.type === 'news' && `Circular / Gazette: ${viewDetailModal.data.circularNo || 'Notice'}`}
+                    {viewDetailModal.type === 'audit' && `Security Audit Trail Event`}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {viewDetailModal.type === 'application' && 'Secretariat Membership & Chapter Transfer Scrutiny'}
+                    {viewDetailModal.type === 'member' && 'Official IIM Bhubaneswar Chapter Register'}
+                    {viewDetailModal.type === 'inquiry' && 'Official Regional Secretariat Communication Record'}
+                    {viewDetailModal.type === 'news' && 'Official Gazette Circular & Notifications'}
+                    {viewDetailModal.type === 'audit' && 'System activity & modification log entry'}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewDetailModal(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition cursor-pointer"
+                title="Close"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-6 space-y-5 overflow-y-auto flex-1 text-slate-800 text-xs sm:text-sm">
+              {/* === TYPE: APPLICATION === */}
+              {viewDetailModal.type === 'application' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Docket Number</span>
+                      <span className="font-mono font-bold text-slate-900 text-sm sm:text-base">{viewDetailModal.data.docketNo}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Status:</span>
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold uppercase ${
+                          viewDetailModal.data.verificationStatus === 'Approved'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : viewDetailModal.data.verificationStatus === 'Ready for Seal'
+                            ? 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {viewDetailModal.data.verificationStatus}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Applicant Full Name</span>
+                      <span className="font-bold text-slate-900 text-sm mt-0.5 block">{viewDetailModal.data.fullName}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Cadre Sought</span>
+                      <span className="font-semibold text-primary text-sm mt-0.5 block">{viewDetailModal.data.cadreSought}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Email Address</span>
+                      <a href={`mailto:${viewDetailModal.data.email}`} className="font-medium text-slate-800 hover:text-primary hover:underline text-sm mt-0.5 block truncate">
+                        {viewDetailModal.data.email}
+                      </a>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Contact Number</span>
+                      <a href={`tel:${viewDetailModal.data.phone}`} className="font-medium text-slate-800 hover:text-primary hover:underline text-sm mt-0.5 block">
+                        {viewDetailModal.data.phone}
+                      </a>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Institution / Corporation</span>
+                      <span className="font-medium text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.organization}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Designation / Post</span>
+                      <span className="font-medium text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.designation || 'Not specified'}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 sm:col-span-2">
+                      <span className="text-slate-400 text-xs font-medium block">Submission Timestamp</span>
+                      <span className="font-medium text-slate-700 text-xs mt-0.5 block">
+                        {new Date(viewDetailModal.data.createdAt).toLocaleString(undefined, {
+                          dateStyle: 'full',
+                          timeStyle: 'medium',
+                        })}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Attached Document */}
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+                      Attached Credentials / Endorsement Document
+                    </span>
+                    {viewDetailModal.data.documentsUrl ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white rounded-xl border border-slate-200">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                            <Paperclip className="w-4 h-4" />
+                          </div>
+                          <div className="truncate">
+                            <p className="font-semibold text-slate-900 text-xs truncate">
+                              {viewDetailModal.data.documentFileName || `${viewDetailModal.data.docketNo}-credentials`}
+                            </p>
+                            <p className="text-[10px] text-emerald-600 font-medium">Stored directly in MongoDB Atlas</p>
+                          </div>
+                        </div>
+                        <a
+                          href={viewDetailModal.data.documentsUrl}
+                          download={viewDetailModal.data.documentFileName || `${viewDetailModal.data.docketNo}-credentials`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold transition shrink-0 inline-flex items-center gap-1.5 justify-center shadow-xs"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Download / View Document</span>
+                        </a>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400 italic">No endorsement file attached with this application.</p>
+                    )}
+                  </div>
+
+                  {/* Change Status Control inside modal */}
+                  <div className="p-4 bg-slate-100/60 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-xs text-slate-800 block">Update Application Status</span>
+                      <span className="text-[11px] text-slate-500">Change verification phase in the scrutiny register</span>
+                    </div>
+                    <select
+                      value={viewDetailModal.data.verificationStatus}
+                      onChange={(e) => handleUpdateAppStatus(viewDetailModal.data._id, e.target.value)}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    >
+                      <option value="Docs Pending">Docs Pending</option>
+                      <option value="HOD Endorsed">HOD Endorsed</option>
+                      <option value="Ready for Seal">Ready for Seal</option>
+                      <option value="Approved">Approved</option>
+                      <option value="Rejected">Rejected</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* === TYPE: MEMBER === */}
+              {viewDetailModal.type === 'member' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Member Code / Roll No</span>
+                      <span className="font-mono font-bold text-slate-900 text-sm sm:text-base">{viewDetailModal.data.memberCode}</span>
+                    </div>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        viewDetailModal.data.status === 'Active'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-slate-100 text-slate-500'
+                      }`}
+                    >
+                      {viewDetailModal.data.status} Member
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Full Name</span>
+                      <span className="font-bold text-slate-900 text-sm mt-0.5 block">{viewDetailModal.data.name}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Membership Cadre</span>
+                      <span className="font-semibold text-primary text-sm mt-0.5 block">{viewDetailModal.data.category}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 sm:col-span-2">
+                      <span className="text-slate-400 text-xs font-medium block">Institution / Corporation</span>
+                      <span className="font-medium text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.organization}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">City</span>
+                      <span className="font-medium text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.city}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">State</span>
+                      <span className="font-medium text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.state || 'Odisha'}</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* === TYPE: INQUIRY === */}
+              {viewDetailModal.type === 'inquiry' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Docket Reference</span>
+                      <span className="font-mono font-bold text-slate-900 text-sm sm:text-base">{viewDetailModal.data.docketId}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider">Status:</span>
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          viewDetailModal.data.status === 'Resolved'
+                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            : 'bg-amber-50 text-amber-700 border border-amber-200'
+                        }`}
+                      >
+                        {viewDetailModal.data.status}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Sender Name</span>
+                      <span className="font-bold text-slate-900 text-sm mt-0.5 block">{viewDetailModal.data.fullName}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Category</span>
+                      <span className="font-semibold text-primary text-sm mt-0.5 block capitalize">{viewDetailModal.data.category || 'General'}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Email Address</span>
+                      <a href={`mailto:${viewDetailModal.data.email}`} className="font-medium text-slate-800 hover:text-primary hover:underline text-sm mt-0.5 block truncate">
+                        {viewDetailModal.data.email}
+                      </a>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Contact Number</span>
+                      <a href={`tel:${viewDetailModal.data.phone}`} className="font-medium text-slate-800 hover:text-primary hover:underline text-sm mt-0.5 block">
+                        {viewDetailModal.data.phone || 'Not provided'}
+                      </a>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 sm:col-span-2">
+                      <span className="text-slate-400 text-xs font-medium block">Affiliated Organization / Institution</span>
+                      <span className="font-medium text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.organization}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 sm:col-span-2">
+                      <span className="text-slate-400 text-xs font-medium block">Subject / Reference</span>
+                      <span className="font-bold text-slate-900 text-sm mt-0.5 block">{viewDetailModal.data.subjectRef}</span>
+                    </div>
+                  </div>
+
+                  {/* Message Body */}
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Official Message Body</span>
+                    <div className="p-3.5 bg-white rounded-lg border border-slate-200 text-slate-800 text-xs sm:text-sm whitespace-pre-wrap leading-relaxed font-sans">
+                      {viewDetailModal.data.messageBody}
+                    </div>
+                  </div>
+
+                  {/* Attached File (if any) */}
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">
+                      Attached Document / Note
+                    </span>
+                    {viewDetailModal.data.attachmentUrl ? (
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-white rounded-xl border border-slate-200">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                            <Paperclip className="w-4 h-4" />
+                          </div>
+                          <div className="truncate">
+                            <p className="font-semibold text-slate-900 text-xs truncate">
+                              {viewDetailModal.data.attachmentFileName || `${viewDetailModal.data.docketId}-attachment`}
+                            </p>
+                            <p className="text-[10px] text-emerald-600 font-medium">Direct MongoDB Storage</p>
+                          </div>
+                        </div>
+                        <a
+                          href={viewDetailModal.data.attachmentUrl}
+                          download={viewDetailModal.data.attachmentFileName || `${viewDetailModal.data.docketId}-attachment`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3.5 py-1.5 rounded-lg bg-primary hover:bg-primary-container text-white text-xs font-semibold transition shrink-0 inline-flex items-center gap-1.5 justify-center shadow-xs"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Download / View File</span>
+                        </a>
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-400 italic">No attachment accompanied this inquiry.</p>
+                    )}
+                  </div>
+
+                  {/* Change Status */}
+                  <div className="p-4 bg-slate-100/60 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <span className="font-bold text-xs text-slate-800 block">Update Inquiry Status</span>
+                      <span className="text-[11px] text-slate-500">Mark communication as New, In Progress, or Resolved</span>
+                    </div>
+                    <select
+                      value={viewDetailModal.data.status}
+                      onChange={(e) => handleUpdateInquiryStatus(viewDetailModal.data._id, e.target.value)}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-300 bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    >
+                      <option value="New">New</option>
+                      <option value="In Progress">In Progress</option>
+                      <option value="Resolved">Resolved</option>
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* === TYPE: NEWS === */}
+              {viewDetailModal.type === 'news' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Circular Number</span>
+                      <span className="font-mono font-bold text-slate-900 text-sm sm:text-base">{viewDetailModal.data.circularNo || 'N/A'}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="px-2.5 py-1 bg-slate-100 text-slate-700 font-medium rounded-full text-xs">
+                        {viewDetailModal.data.category}
+                      </span>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                          viewDetailModal.data.isPublished !== false ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                        }`}
+                      >
+                        {viewDetailModal.data.isPublished !== false ? 'Published' : 'Draft'}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Title</span>
+                      <span className="font-bold text-slate-900 text-sm sm:text-base mt-0.5 block">{viewDetailModal.data.title}</span>
+                    </div>
+
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Official Summary</span>
+                      <p className="text-slate-700 text-xs sm:text-sm mt-1 leading-relaxed">{viewDetailModal.data.summary}</p>
+                    </div>
+
+                    {viewDetailModal.data.content && (
+                      <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                        <span className="text-slate-400 text-xs font-medium block mb-1">Notice Extended Content</span>
+                        <div className="p-3 bg-white rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">
+                          {viewDetailModal.data.content}
+                        </div>
+                      </div>
+                    )}
+
+                    {viewDetailModal.data.attachmentPdfUrl && (
+                      <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-2 truncate">
+                          <Paperclip className="w-4 h-4 text-primary shrink-0" />
+                          <span className="text-xs font-semibold text-slate-800 truncate">Official PDF Attachment</span>
+                        </div>
+                        <a
+                          href={viewDetailModal.data.attachmentPdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container transition shrink-0 inline-flex items-center gap-1.5"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Open PDF</span>
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* === TYPE: AUDIT LOG === */}
+              {viewDetailModal.type === 'audit' && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                    <div>
+                      <span className="text-[11px] text-slate-400 uppercase font-bold tracking-wider block">Logged Administrator</span>
+                      <span className="font-bold text-slate-900 text-sm">{viewDetailModal.data.adminName}</span>
+                    </div>
+                    <span className="px-2.5 py-1 bg-blue-50 text-blue-700 font-mono text-xs font-bold rounded">
+                      {viewDetailModal.data.action}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">Target Entity</span>
+                      <span className="font-bold text-slate-900 text-sm mt-0.5 block">{viewDetailModal.data.targetEntity}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100">
+                      <span className="text-slate-400 text-xs font-medium block">IP Address</span>
+                      <span className="font-mono text-slate-800 text-sm mt-0.5 block">{viewDetailModal.data.ipAddress || '127.0.0.1'}</span>
+                    </div>
+                    <div className="p-3.5 bg-slate-50 rounded-xl border border-slate-100 sm:col-span-2">
+                      <span className="text-slate-400 text-xs font-medium block">Timestamp</span>
+                      <span className="font-medium text-slate-700 text-xs mt-0.5 block">
+                        {new Date(viewDetailModal.data.createdAt).toLocaleString(undefined, {
+                          dateStyle: 'full',
+                          timeStyle: 'medium',
+                        })}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                    <span className="text-xs font-bold text-slate-700 uppercase tracking-wider block">Activity Details</span>
+                    <div className="p-3.5 bg-white rounded-lg border border-slate-200 text-slate-800 text-xs font-mono leading-relaxed whitespace-pre-wrap break-all">
+                      {viewDetailModal.data.details}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+              <span className="text-[11px] text-slate-400 font-mono">ID: {viewDetailModal.data._id}</span>
+              <div className="flex items-center gap-2">
+                {viewDetailModal.type === 'member' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const m = viewDetailModal.data as MemberItem;
+                      setViewDetailModal(null);
+                      handleOpenMemberModal(m);
+                    }}
+                    className="px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit Member</span>
+                  </button>
+                )}
+                {viewDetailModal.type === 'news' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const n = viewDetailModal.data as NewsItem;
+                      setViewDetailModal(null);
+                      handleOpenNewsModal(n);
+                    }}
+                    className="px-4 py-2 bg-primary hover:bg-primary-container text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit Circular</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setViewDetailModal(null)}
+                  className="px-4 py-2 border border-slate-200 hover:bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold transition"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}

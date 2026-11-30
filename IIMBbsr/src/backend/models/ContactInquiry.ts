@@ -10,6 +10,8 @@ export interface IContactInquiry extends Document {
   subjectRef: string;
   messageBody: string;
   attachmentUrl?: string;
+  attachmentFileName?: string;
+  attachmentFileType?: string;
   status: 'New' | 'Assigned' | 'In Progress' | 'Resolved' | 'Archived';
   assignedTo?: mongoose.Types.ObjectId;
   replyNotes?: string;
@@ -65,6 +67,16 @@ const ContactInquirySchema: Schema<IContactInquiry> = new Schema(
     attachmentUrl: {
       type: String,
       default: '',
+    },
+    attachmentFileName: {
+      type: String,
+      default: '',
+      trim: true,
+    },
+    attachmentFileType: {
+      type: String,
+      default: '',
+      trim: true,
     },
     status: {
       type: String,
