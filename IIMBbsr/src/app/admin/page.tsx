@@ -42,6 +42,8 @@ import {
   Sparkles,
   ArrowUpRight,
   ZoomIn,
+  UploadCloud,
+  FileText,
 } from 'lucide-react';
 import ImageUpload from '@/components/ImageUpload';
 
@@ -512,6 +514,9 @@ function AdminPageContent() {
 
   const [showNewsModal, setShowNewsModal] = useState(false);
   const [editingNewsId, setEditingNewsId] = useState<string | null>(null);
+  const [uploadingNewsFile, setUploadingNewsFile] = useState(false);
+  const [newsUploadError, setNewsUploadError] = useState<string | null>(null);
+  const [newsUploadedFileName, setNewsUploadedFileName] = useState<string | null>(null);
   const [newsForm, setNewsForm] = useState({
     circularNo: 'CIR-2026/05',
     title: '',
@@ -821,6 +826,9 @@ function AdminPageContent() {
 
   // --- CRUD: NEWS & CIRCULARS ---
   const handleOpenNewsModal = (item?: NewsItem) => {
+    setNewsUploadError(null);
+    setNewsUploadedFileName(null);
+    setUploadingNewsFile(false);
     if (item) {
       setEditingNewsId(item._id);
       setNewsForm({
@@ -845,6 +853,43 @@ function AdminPageContent() {
       });
     }
     setShowNewsModal(true);
+  };
+
+  const handleNewsFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 15 * 1024 * 1024) {
+      setNewsUploadError('File size cannot exceed 15MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setNewsUploadError(null);
+    setUploadingNewsFile(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('folder', '/circulars');
+
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data?.url) {
+        throw new Error(json.error || 'Failed to upload attachment.');
+      }
+
+      setNewsForm((prev) => ({ ...prev, attachmentPdfUrl: json.data.url }));
+      setNewsUploadedFileName(file.name);
+      showNotification('success', `File "${file.name}" uploaded successfully.`);
+    } catch (err) {
+      setNewsUploadError(err instanceof Error ? err.message : 'File upload failed.');
+    } finally {
+      setUploadingNewsFile(false);
+      e.target.value = '';
+    }
   };
 
   const handleSaveNews = async (e: React.FormEvent) => {
@@ -3236,13 +3281,17 @@ function AdminPageContent() {
 
       {/* ================= MODAL: NEWS ================= */}
       {showNewsModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4">
+        <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4 border border-slate-200 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b pb-3">
               <h3 className="font-bold text-slate-900 text-base">
                 {editingNewsId ? 'Edit Gazette Circular' : 'Publish Circular / Notice'}
               </h3>
-              <button onClick={() => setShowNewsModal(false)} className="text-slate-400 hover:text-slate-600">
+              <button
+                type="button"
+                onClick={() => setShowNewsModal(false)}
+                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -3296,30 +3345,149 @@ function AdminPageContent() {
                 />
               </div>
 
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">Attachment PDF URL (Optional)</label>
-                <input
-                  type="text"
-                  value={newsForm.attachmentPdfUrl}
-                  onChange={(e) => setNewsForm({ ...newsForm, attachmentPdfUrl: e.target.value })}
-                  placeholder="/uploads/circulars/cir-2026-05.pdf"
-                  className="w-full px-3 py-2 border rounded-xl"
-                />
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block font-semibold text-slate-700">
+                    Attachment File or URL (Optional)
+                  </label>
+                  {newsForm.attachmentPdfUrl && (
+                    <a
+                      href={newsForm.attachmentPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                    >
+                      <ExternalLink className="w-3 h-3" />
+                      <span>Preview File</span>
+                    </a>
+                  )}
+                </div>
+
+                {/* Option A: Direct URL input + Quick Upload Button */}
+                <div className="flex items-center gap-2">
+                  <div className="relative flex-1">
+                    <input
+                      type="text"
+                      value={newsForm.attachmentPdfUrl}
+                      onChange={(e) => {
+                        setNewsForm({ ...newsForm, attachmentPdfUrl: e.target.value });
+                        setNewsUploadedFileName(null);
+                      }}
+                      placeholder="Paste URL ya right button se disk se upload karein..."
+                      className="w-full pl-3 pr-8 py-2 border rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-primary/20"
+                    />
+                    {newsForm.attachmentPdfUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewsForm({ ...newsForm, attachmentPdfUrl: '' });
+                          setNewsUploadedFileName(null);
+                          setNewsUploadError(null);
+                        }}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 p-0.5 cursor-pointer"
+                        title="Clear attachment"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <label
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border font-semibold shrink-0 transition cursor-pointer ${
+                      uploadingNewsFile
+                        ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-wait'
+                        : 'bg-slate-900 hover:bg-primary text-white border-transparent shadow-xs'
+                    }`}
+                  >
+                    {uploadingNewsFile ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Uploading...</span>
+                      </>
+                    ) : (
+                      <>
+                        <UploadCloud className="w-3.5 h-3.5" />
+                        <span>Browse Disk</span>
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      onChange={handleNewsFileUpload}
+                      disabled={uploadingNewsFile}
+                      accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {/* Option B: Clickable Drop/Select Box */}
+                <label
+                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-dashed transition cursor-pointer ${
+                    uploadingNewsFile
+                      ? 'border-primary/40 bg-primary/5 cursor-wait'
+                      : 'border-slate-300 bg-slate-50/70 hover:border-primary hover:bg-primary/5'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-lg bg-white border border-slate-200 flex items-center justify-center shrink-0 text-primary">
+                      {uploadingNewsFile ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : newsForm.attachmentPdfUrl ? (
+                        <FileText className="w-4 h-4 text-emerald-600" />
+                      ) : (
+                        <UploadCloud className="w-4 h-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-700 truncate">
+                        {uploadingNewsFile
+                          ? 'Uploading file to cloud storage...'
+                          : newsUploadedFileName
+                          ? `Uploaded: ${newsUploadedFileName}`
+                          : newsForm.attachmentPdfUrl
+                          ? 'Attachment linked (Click here to replace from disk)'
+                          : 'Click here to upload PDF / DOC / Image directly from disk'}
+                      </p>
+                      <p className="text-[10px] text-slate-500">
+                        Supports PDF, DOC, DOCX, PNG, JPG (Max 15MB)
+                      </p>
+                    </div>
+                  </div>
+                  <input
+                    type="file"
+                    onChange={handleNewsFileUpload}
+                    disabled={uploadingNewsFile}
+                    accept=".pdf,.doc,.docx,.png,.jpg,.jpeg,.webp"
+                    className="hidden"
+                  />
+                </label>
+
+                {newsUploadError && (
+                  <p className="flex items-center gap-1.5 text-[11px] text-rose-600 font-medium">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                    <span>{newsUploadError}</span>
+                  </p>
+                )}
               </div>
 
               <div className="pt-3 border-t flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowNewsModal(false)}
-                  className="px-4 py-2 border rounded-xl font-semibold hover:bg-slate-50"
+                  className="px-4 py-2 border rounded-xl font-semibold hover:bg-slate-50 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-primary text-white rounded-xl font-semibold hover:bg-primary-container"
+                  disabled={uploadingNewsFile}
+                  className="px-4 py-2 bg-primary text-white rounded-xl font-semibold hover:bg-primary-container disabled:opacity-60 cursor-pointer"
                 >
-                  Publish Notice
+                  {uploadingNewsFile
+                    ? 'Uploading...'
+                    : editingNewsId
+                    ? 'Update Circular'
+                    : 'Publish Notice'}
                 </button>
               </div>
             </form>
